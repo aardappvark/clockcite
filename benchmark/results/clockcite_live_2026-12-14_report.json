@@ -1,0 +1,2614 @@
+{
+ "meta": {
+  "condition": "ClockCite (tool alone, no model)",
+  "base_url": "https://undersigned.provenby.dev/clockcite/api",
+  "mode": "rest",
+  "run_at": "2026-12-13T23:49:25+00:00",
+  "keyed": true
+ },
+ "summary": {
+  "correct": 276,
+  "total": 276,
+  "accuracy": 1.0,
+  "by_category": {
+   "business_days": {
+    "correct": 30,
+    "total": 30,
+    "accuracy": 1.0
+   },
+   "calendar_arithmetic": {
+    "correct": 16,
+    "total": 16,
+    "accuracy": 1.0
+   },
+   "date_line": {
+    "correct": 12,
+    "total": 12,
+    "accuracy": 1.0
+   },
+   "dst_edges": {
+    "correct": 72,
+    "total": 72,
+    "accuracy": 1.0
+   },
+   "fractional_offsets": {
+    "correct": 18,
+    "total": 18,
+    "accuracy": 1.0
+   },
+   "named_zone": {
+    "correct": 20,
+    "total": 20,
+    "accuracy": 1.0
+   },
+   "part_day_holidays": {
+    "correct": 7,
+    "total": 7,
+    "accuracy": 1.0
+   },
+   "public_holidays": {
+    "correct": 50,
+    "total": 50,
+    "accuracy": 1.0
+   },
+   "rule_changes": {
+    "correct": 37,
+    "total": 37,
+    "accuracy": 1.0
+   },
+   "southern_dst": {
+    "correct": 14,
+    "total": 14,
+    "accuracy": 1.0
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "tb-001",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-08T08:00:00+11:00",
+   "expected": "2026-12-08T08:00:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-002",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-08T09:00:00+11:00",
+   "expected": "2026-12-08T09:00:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-003",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-08T08:00:00+11:00",
+   "expected": "2026-12-08T08:00:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-004",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-09T03:00:00+11:00",
+   "expected": "2026-12-09T03:00:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-005",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-09T02:00:00+11:00",
+   "expected": "2026-12-09T02:00:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-006",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-14T10:00:00-05:00",
+   "expected": "2026-12-14T10:00:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-007",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-14T11:00:00-05:00",
+   "expected": "2026-12-14T11:00:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-008",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-02T11:00:00-06:00",
+   "expected": "2026-12-02T11:00:00-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-009",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-02T13:00:00-05:00",
+   "expected": "2026-12-02T13:00:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-010",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T15:00:00-07:00",
+   "expected": "2026-07-15T15:00:00-07:00",
+   "note": ""
+  },
+  {
+   "id": "tb-011",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T16:00:00-06:00",
+   "expected": "2026-07-15T16:00:00-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-012",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-03-16T13:00:00+00:00",
+   "expected": "2026-03-16T13:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-013",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-10-26T13:00:00+00:00",
+   "expected": "2026-10-26T13:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-014",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-01T12:00:00-07:00",
+   "expected": "2026-07-01T12:00:00-07:00",
+   "note": ""
+  },
+  {
+   "id": "tb-015",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-02T17:00:00+00:00",
+   "expected": "2026-12-02T17:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-016",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-12-11T02:00:00+11:00",
+    "2026-12-11T03:00:00+11:00"
+   ],
+   "expected": [
+    "2026-12-11T02:00:00+11:00",
+    "2026-12-11T03:00:00+11:00"
+   ],
+   "note": "2 reading(s) from answer + warnings"
+  },
+  {
+   "id": "tb-017",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-12-14T15:00:00+00:00",
+    "2026-12-14T16:00:00+00:00"
+   ],
+   "expected": [
+    "2026-12-14T15:00:00+00:00",
+    "2026-12-14T16:00:00+00:00"
+   ],
+   "note": "2 reading(s) from answer + warnings"
+  },
+  {
+   "id": "tb-018",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-12-02T17:00:00+00:00",
+    "2026-12-02T18:00:00+00:00"
+   ],
+   "expected": [
+    "2026-12-02T17:00:00+00:00",
+    "2026-12-02T18:00:00+00:00"
+   ],
+   "note": "2 reading(s) from answer + warnings"
+  },
+  {
+   "id": "tb-019",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-01-14T02:00:00+00:00",
+    "2026-01-14T15:00:00+00:00",
+    "2026-01-14T16:00:00+00:00"
+   ],
+   "expected": [
+    "2026-01-14T02:00:00+00:00",
+    "2026-01-14T15:00:00+00:00",
+    "2026-01-14T16:00:00+00:00"
+   ],
+   "note": "3 reading(s) from answer + warnings"
+  },
+  {
+   "id": "tb-020",
+   "category": "named_zone",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-16T22:59:00+11:00",
+   "expected": "2027-01-16T22:59:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-021",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-022",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-023",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-14",
+   "expected": "2027-03-14",
+   "note": "next_transition={'at_utc': '2027-03-14T07:00:00Z', 'offset_before': '-05:00', 'offset_after': '-04:00'}"
+  },
+  {
+   "id": "tb-024",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-11-07",
+   "expected": "2027-11-07",
+   "note": "next_transition={'at_utc': '2027-11-07T06:00:00Z', 'offset_before': '-04:00', 'offset_after': '-05:00'}"
+  },
+  {
+   "id": "tb-025",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-026",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-027",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-28",
+   "expected": "2027-03-28",
+   "note": "next_transition={'at_utc': '2027-03-28T01:00:00Z', 'offset_before': '+00:00', 'offset_after': '+01:00'}"
+  },
+  {
+   "id": "tb-028",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-31",
+   "expected": "2027-10-31",
+   "note": "next_transition={'at_utc': '2027-10-31T01:00:00Z', 'offset_before': '+01:00', 'offset_after': '+00:00'}"
+  },
+  {
+   "id": "tb-029",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-030",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-031",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-28",
+   "expected": "2027-03-28",
+   "note": "next_transition={'at_utc': '2027-03-28T01:00:00Z', 'offset_before': '+01:00', 'offset_after': '+02:00'}"
+  },
+  {
+   "id": "tb-032",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-31",
+   "expected": "2027-10-31",
+   "note": "next_transition={'at_utc': '2027-10-31T01:00:00Z', 'offset_before': '+02:00', 'offset_after': '+01:00'}"
+  },
+  {
+   "id": "tb-033",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-034",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-035",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-036",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-037",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-04-04",
+   "expected": "2027-04-04",
+   "note": "next_transition={'at_utc': '2027-04-03T16:00:00Z', 'offset_before': '+11:00', 'offset_after': '+10:00'}"
+  },
+  {
+   "id": "tb-038",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-03",
+   "expected": "2027-10-03",
+   "note": "next_transition={'at_utc': '2027-10-02T16:00:00Z', 'offset_before': '+10:00', 'offset_after': '+11:00'}"
+  },
+  {
+   "id": "tb-039",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-040",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-041",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-04-04",
+   "expected": "2027-04-04",
+   "note": "next_transition={'at_utc': '2027-04-03T14:00:00Z', 'offset_before': '+13:00', 'offset_after': '+12:00'}"
+  },
+  {
+   "id": "tb-042",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-09-26",
+   "expected": "2027-09-26",
+   "note": "next_transition={'at_utc': '2027-09-25T14:00:00Z', 'offset_before': '+12:00', 'offset_after': '+13:00'}"
+  },
+  {
+   "id": "tb-043",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-044",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-045",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-04-04",
+   "expected": "2027-04-04",
+   "note": "next_transition={'at_utc': '2027-04-03T15:00:00Z', 'offset_before': '+11:00', 'offset_after': '+10:30'}"
+  },
+  {
+   "id": "tb-046",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-03",
+   "expected": "2027-10-03",
+   "note": "next_transition={'at_utc': '2027-10-02T15:30:00Z', 'offset_before': '+10:30', 'offset_after': '+11:00'}"
+  },
+  {
+   "id": "tb-047",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-048",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-049",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-04-04",
+   "expected": "2027-04-04",
+   "note": "next_transition={'at_utc': '2027-04-03T14:00:00Z', 'offset_before': '+13:45', 'offset_after': '+12:45'}"
+  },
+  {
+   "id": "tb-050",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-09-26",
+   "expected": "2027-09-26",
+   "note": "next_transition={'at_utc': '2027-09-25T14:00:00Z', 'offset_before': '+12:45', 'offset_after': '+13:45'}"
+  },
+  {
+   "id": "tb-051",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-052",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-053",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-26",
+   "expected": "2027-03-26",
+   "note": "next_transition={'at_utc': '2027-03-26T00:00:00Z', 'offset_before': '+02:00', 'offset_after': '+03:00'}"
+  },
+  {
+   "id": "tb-054",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-31",
+   "expected": "2027-10-31",
+   "note": "next_transition={'at_utc': '2027-10-30T23:00:00Z', 'offset_before': '+03:00', 'offset_after': '+02:00'}"
+  },
+  {
+   "id": "tb-055",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-056",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-057",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-058",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-059",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-060",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-061",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-14",
+   "expected": "2027-03-14",
+   "note": "next_transition={'at_utc': '2027-03-14T05:30:00Z', 'offset_before': '-03:30', 'offset_after': '-02:30'}"
+  },
+  {
+   "id": "tb-062",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-11-07",
+   "expected": "2027-11-07",
+   "note": "next_transition={'at_utc': '2027-11-07T04:30:00Z', 'offset_before': '-02:30', 'offset_after': '-03:30'}"
+  },
+  {
+   "id": "tb-063",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-064",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-065",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-31",
+   "expected": "2027-10-31",
+   "note": "next_transition={'at_utc': '2027-10-31T01:00:00Z', 'offset_before': '+00:00', 'offset_after': '-01:00'}"
+  },
+  {
+   "id": "tb-066",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-067",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-068",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-069",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-070",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-04-04",
+   "expected": "2027-04-04",
+   "note": "next_transition={'at_utc': '2027-04-03T16:00:00Z', 'offset_before': '+11:00', 'offset_after': '+10:00'}"
+  },
+  {
+   "id": "tb-071",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-03",
+   "expected": "2027-10-03",
+   "note": "next_transition={'at_utc': '2027-10-02T16:00:00Z', 'offset_before': '+10:00', 'offset_after': '+11:00'}"
+  },
+  {
+   "id": "tb-072",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-073",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-074",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-14",
+   "expected": "2027-03-14",
+   "note": "next_transition={'at_utc': '2027-03-14T10:00:00Z', 'offset_before': '-08:00', 'offset_after': '-07:00'}"
+  },
+  {
+   "id": "tb-075",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-11-07",
+   "expected": "2027-11-07",
+   "note": "next_transition={'at_utc': '2027-11-07T09:00:00Z', 'offset_before': '-07:00', 'offset_after': '-08:00'}"
+  },
+  {
+   "id": "tb-076",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-11-01T05:30:00+00:00",
+    "2026-11-01T06:30:00+00:00"
+   ],
+   "expected": [
+    "2026-11-01T05:30:00+00:00",
+    "2026-11-01T06:30:00+00:00"
+   ],
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-077",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-10-25T00:30:00+00:00",
+    "2026-10-25T01:30:00+00:00"
+   ],
+   "expected": [
+    "2026-10-25T00:30:00+00:00",
+    "2026-10-25T01:30:00+00:00"
+   ],
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-078",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-04-04T15:30:00+00:00",
+    "2026-04-04T16:30:00+00:00"
+   ],
+   "expected": [
+    "2026-04-04T15:30:00+00:00",
+    "2026-04-04T16:30:00+00:00"
+   ],
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-079",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-04-04T14:45:00+00:00",
+    "2026-04-04T15:15:00+00:00"
+   ],
+   "expected": [
+    "2026-04-04T14:45:00+00:00",
+    "2026-04-04T15:15:00+00:00"
+   ],
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-080",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-04-05T02:30:00+00:00",
+    "2026-04-05T03:30:00+00:00"
+   ],
+   "expected": [
+    "2026-04-05T02:30:00+00:00",
+    "2026-04-05T03:30:00+00:00"
+   ],
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-081",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 23.0,
+   "expected": 23,
+   "note": ""
+  },
+  {
+   "id": "tb-082",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 25.0,
+   "expected": 25,
+   "note": ""
+  },
+  {
+   "id": "tb-083",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 23.0,
+   "expected": 23,
+   "note": ""
+  },
+  {
+   "id": "tb-084",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 25.0,
+   "expected": 25,
+   "note": ""
+  },
+  {
+   "id": "tb-085",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 23.0,
+   "expected": 23,
+   "note": ""
+  },
+  {
+   "id": "tb-086",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 23.5,
+   "expected": 23.5,
+   "note": ""
+  },
+  {
+   "id": "tb-087",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 23.0,
+   "expected": 23,
+   "note": ""
+  },
+  {
+   "id": "tb-088",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 9.0,
+   "expected": 9,
+   "note": ""
+  },
+  {
+   "id": "tb-089",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 7.0,
+   "expected": 7,
+   "note": ""
+  },
+  {
+   "id": "tb-090",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-03-08T13:00:00-04:00",
+   "expected": "2026-03-08T13:00:00-04:00",
+   "note": ""
+  },
+  {
+   "id": "tb-091",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-03-08T12:00:00-04:00",
+   "expected": "2026-03-08T12:00:00-04:00",
+   "note": ""
+  },
+  {
+   "id": "tb-092",
+   "category": "dst_edges",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-10-26T11:00:00+00:00",
+   "expected": "2026-10-26T11:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-093",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-07:00",
+   "expected": "-07:00",
+   "note": ""
+  },
+  {
+   "id": "tb-094",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-02-01T16:00:00+00:00",
+   "expected": "2027-02-01T16:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-095",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "next_transition: none"
+  },
+  {
+   "id": "tb-096",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "next_transition: none"
+  },
+  {
+   "id": "tb-097",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-06:00",
+   "expected": "-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-098",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-10T11:00:00-07:00",
+   "expected": "2027-01-10T11:00:00-07:00",
+   "note": ""
+  },
+  {
+   "id": "tb-099",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-10T09:00:00-06:00",
+   "expected": "2027-01-10T09:00:00-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-100",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "next_transition: none"
+  },
+  {
+   "id": "tb-101",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-06:00",
+   "expected": "-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-102",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-06:00",
+   "expected": "-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-103",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-05:00",
+   "expected": "-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-104",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T10:00:00-05:00",
+   "expected": "2027-01-15T10:00:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-105",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T09:00:00-06:00",
+   "expected": "2027-01-15T09:00:00-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-106",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "next_transition: none"
+  },
+  {
+   "id": "tb-107",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-05:00",
+   "expected": "-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-108",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-05:00",
+   "expected": "-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-109",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-04:00",
+   "expected": "-04:00",
+   "note": ""
+  },
+  {
+   "id": "tb-110",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-15T11:00:00-05:00",
+   "expected": "2026-12-15T11:00:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-111",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "next_transition={'at_utc': '2027-11-07T05:00:00Z', 'offset_before': '-04:00', 'offset_after': '-05:00'}"
+  },
+  {
+   "id": "tb-112",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-11-07",
+   "expected": "2027-11-07",
+   "note": "next_transition={'at_utc': '2027-11-07T05:00:00Z', 'offset_before': '-04:00', 'offset_after': '-05:00'}"
+  },
+  {
+   "id": "tb-113",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+00:00",
+   "expected": "+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-114",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+00:00",
+   "expected": "+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-115",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T13:00:00+01:00",
+   "expected": "2027-01-15T13:00:00+01:00",
+   "note": ""
+  },
+  {
+   "id": "tb-116",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+00:00",
+   "expected": "+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-117",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=unique"
+  },
+  {
+   "id": "tb-118",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": "resolution=nonexistent-shifted-forward"
+  },
+  {
+   "id": "tb-119",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": "resolution=ambiguous-earlier-chosen"
+  },
+  {
+   "id": "tb-120",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-07:00",
+   "expected": "-07:00",
+   "note": ""
+  },
+  {
+   "id": "tb-121",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-03:00",
+   "expected": "-03:00",
+   "note": ""
+  },
+  {
+   "id": "tb-122",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+03:30",
+   "expected": "+03:30",
+   "note": ""
+  },
+  {
+   "id": "tb-123",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-06:00",
+   "expected": "-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-124",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-02:00",
+   "expected": "-02:00",
+   "note": ""
+  },
+  {
+   "id": "tb-125",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+05:00",
+   "expected": "+05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-126",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-03:00",
+   "expected": "-03:00",
+   "note": ""
+  },
+  {
+   "id": "tb-127",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+12:00",
+   "expected": "+12:00",
+   "note": ""
+  },
+  {
+   "id": "tb-128",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+13:00",
+   "expected": "+13:00",
+   "note": ""
+  },
+  {
+   "id": "tb-129",
+   "category": "rule_changes",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-06:00",
+   "expected": "-06:00",
+   "note": ""
+  },
+  {
+   "id": "tb-130",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-01T20:00:00+11:00",
+   "expected": "2027-01-01T20:00:00+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-131",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-04T08:00:00+10:00",
+   "expected": "2027-01-04T08:00:00+10:00",
+   "note": ""
+  },
+  {
+   "id": "tb-132",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-01T09:00:00+01:00",
+   "expected": "2026-07-01T09:00:00+01:00",
+   "note": ""
+  },
+  {
+   "id": "tb-133",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T07:00:00+00:00",
+   "expected": "2027-01-15T07:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-134",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-09-28T06:00:00+10:00",
+   "expected": "2026-09-28T06:00:00+10:00",
+   "note": ""
+  },
+  {
+   "id": "tb-135",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T10:00:00-05:00",
+   "expected": "2027-01-15T10:00:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-136",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T12:00:00-04:00",
+   "expected": "2026-07-15T12:00:00-04:00",
+   "note": ""
+  },
+  {
+   "id": "tb-137",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T06:30:00+08:00",
+   "expected": "2027-01-15T06:30:00+08:00",
+   "note": ""
+  },
+  {
+   "id": "tb-138",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+10:30",
+   "expected": "+10:30",
+   "note": ""
+  },
+  {
+   "id": "tb-139",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+09:30",
+   "expected": "+09:30",
+   "note": ""
+  },
+  {
+   "id": "tb-140",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+11:00",
+   "expected": "+11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-141",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+10:30",
+   "expected": "+10:30",
+   "note": ""
+  },
+  {
+   "id": "tb-142",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+10:30",
+   "expected": "+10:30",
+   "note": ""
+  },
+  {
+   "id": "tb-143",
+   "category": "southern_dst",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+02:00",
+   "expected": "+02:00",
+   "note": ""
+  },
+  {
+   "id": "tb-144",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-06-15T08:45:00+05:30",
+   "expected": "2026-06-15T08:45:00+05:30",
+   "note": ""
+  },
+  {
+   "id": "tb-145",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-15T12:00:00+00:00",
+   "expected": "2026-12-15T12:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-146",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31T18:15:00+00:00",
+   "expected": "2026-12-31T18:15:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-147",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+13:45",
+   "expected": "+13:45",
+   "note": ""
+  },
+  {
+   "id": "tb-148",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+12:45",
+   "expected": "+12:45",
+   "note": ""
+  },
+  {
+   "id": "tb-149",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T11:15:00+13:00",
+   "expected": "2027-01-15T11:15:00+13:00",
+   "note": ""
+  },
+  {
+   "id": "tb-150",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+08:45",
+   "expected": "+08:45",
+   "note": ""
+  },
+  {
+   "id": "tb-151",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-15T11:15:00+08:00",
+   "expected": "2026-12-15T11:15:00+08:00",
+   "note": ""
+  },
+  {
+   "id": "tb-152",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-03:30",
+   "expected": "-03:30",
+   "note": ""
+  },
+  {
+   "id": "tb-153",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T07:30:00-05:00",
+   "expected": "2027-01-15T07:30:00-05:00",
+   "note": ""
+  },
+  {
+   "id": "tb-154",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "-09:30",
+   "expected": "-09:30",
+   "note": ""
+  },
+  {
+   "id": "tb-155",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-15T09:30:00-10:00",
+   "expected": "2026-12-15T09:30:00-10:00",
+   "note": ""
+  },
+  {
+   "id": "tb-156",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T10:30:00+04:00",
+   "expected": "2026-07-15T10:30:00+04:00",
+   "note": ""
+  },
+  {
+   "id": "tb-157",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T13:00:00+05:30",
+   "expected": "2026-07-15T13:00:00+05:30",
+   "note": ""
+  },
+  {
+   "id": "tb-158",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T12:30:00+07:00",
+   "expected": "2026-07-15T12:30:00+07:00",
+   "note": ""
+  },
+  {
+   "id": "tb-159",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T13:00:00+10:30",
+   "expected": "2027-01-15T13:00:00+10:30",
+   "note": ""
+  },
+  {
+   "id": "tb-160",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T12:00:00+09:30",
+   "expected": "2026-07-15T12:00:00+09:30",
+   "note": ""
+  },
+  {
+   "id": "tb-161",
+   "category": "fractional_offsets",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "+06:30",
+   "expected": "+06:30",
+   "note": ""
+  },
+  {
+   "id": "tb-162",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-06T09:00:00-11:00",
+   "expected": "2026-12-06T09:00:00-11:00",
+   "note": ""
+  },
+  {
+   "id": "tb-163",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31",
+   "expected": "2026-12-31",
+   "note": ""
+  },
+  {
+   "id": "tb-164",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31T06:00:00-10:00",
+   "expected": "2026-12-31T06:00:00-10:00",
+   "note": ""
+  },
+  {
+   "id": "tb-165",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31T10:00:00+00:00",
+   "expected": "2026-12-31T10:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-166",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-01T11:00:00+00:00",
+   "expected": "2027-01-01T11:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-167",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-15T14:00:00+14:00",
+   "expected": "2026-12-15T14:00:00+14:00",
+   "note": ""
+  },
+  {
+   "id": "tb-168",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T12:00:00+13:00",
+   "expected": "2027-01-15T12:00:00+13:00",
+   "note": ""
+  },
+  {
+   "id": "tb-169",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-15T11:00:00+12:00",
+   "expected": "2026-07-15T11:00:00+12:00",
+   "note": ""
+  },
+  {
+   "id": "tb-170",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-01T19:00:00+13:00",
+   "expected": "2027-01-01T19:00:00+13:00",
+   "note": ""
+  },
+  {
+   "id": "tb-171",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-07T11:30:00-10:00",
+   "expected": "2026-07-07T11:30:00-10:00",
+   "note": ""
+  },
+  {
+   "id": "tb-172",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T04:45:00-08:00",
+   "expected": "2027-01-15T04:45:00-08:00",
+   "note": ""
+  },
+  {
+   "id": "tb-173",
+   "category": "date_line",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-04T08:00:00+13:00",
+   "expected": "2027-01-04T08:00:00+13:00",
+   "note": ""
+  },
+  {
+   "id": "tb-174",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-28",
+   "expected": "2026-12-28",
+   "note": "2026-12-26 Boxing Day; 2026-12-28 Boxing Day"
+  },
+  {
+   "id": "tb-175",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-12-27",
+   "expected": "2027-12-27",
+   "note": "2027-12-25 Christmas Day; 2027-12-27 Christmas Day"
+  },
+  {
+   "id": "tb-176",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-12-28",
+   "expected": "2027-12-28",
+   "note": "2027-12-26 Boxing Day; 2027-12-28 Boxing Day"
+  },
+  {
+   "id": "tb-177",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-178",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-179",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-08-03",
+   "expected": "2026-08-03",
+   "note": "2026-08-03 Summer bank holiday"
+  },
+  {
+   "id": "tb-180",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-08-31",
+   "expected": "2026-08-31",
+   "note": "2026-08-31 Summer bank holiday"
+  },
+  {
+   "id": "tb-181",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-182",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-183",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-04",
+   "expected": "2027-01-04",
+   "note": "2027-01-02 New Year Holiday; 2027-01-04 2nd January"
+  },
+  {
+   "id": "tb-184",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-13",
+   "expected": "2026-07-13",
+   "note": "2026-07-12 Battle of the Boyne; 2026-07-13 Battle of the Boyne (Orangemen’s Day)"
+  },
+  {
+   "id": "tb-185",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2029-03-19",
+   "expected": "2029-03-19",
+   "note": "2029-03-17 Saint Patrick's Day; 2029-03-19 St Patrick’s Day"
+  },
+  {
+   "id": "tb-186",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 10.0,
+   "expected": 10,
+   "note": "11 entries"
+  },
+  {
+   "id": "tb-187",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 8.0,
+   "expected": 8,
+   "note": "9 entries"
+  },
+  {
+   "id": "tb-188",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-189",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-190",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-191",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-192",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-09-23",
+   "expected": "2026-09-23",
+   "note": "Autumnal Equinox Day"
+  },
+  {
+   "id": "tb-193",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-09-23",
+   "expected": "2027-09-23",
+   "note": "Autumnal Equinox Day"
+  },
+  {
+   "id": "tb-194",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-21",
+   "expected": "2027-03-21",
+   "note": "Vernal Equinox Day"
+  },
+  {
+   "id": "tb-195",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-11",
+   "expected": "2027-01-11",
+   "note": "Coming of Age Day"
+  },
+  {
+   "id": "tb-196",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-07-19",
+   "expected": "2027-07-19",
+   "note": "Marine Day"
+  },
+  {
+   "id": "tb-197",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-10-12",
+   "expected": "2026-10-12",
+   "note": "Sports Day"
+  },
+  {
+   "id": "tb-198",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-03-21",
+   "expected": "2026-03-21",
+   "note": "Hari Raya Puasa"
+  },
+  {
+   "id": "tb-199",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-11-09",
+   "expected": "2026-11-09",
+   "note": "2026-11-08 Deepavali; 2026-11-09 Deepavali (Observed)"
+  },
+  {
+   "id": "tb-200",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-201",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-202",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact set",
+   "parsed": [
+    "2026-02-17",
+    "2026-02-18"
+   ],
+   "expected": [
+    "2026-02-17",
+    "2026-02-18"
+   ],
+   "note": ""
+  },
+  {
+   "id": "tb-203",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-10",
+   "expected": "2027-03-10",
+   "note": "Hari Raya Puasa"
+  },
+  {
+   "id": "tb-204",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-28",
+   "expected": "2027-10-28",
+   "note": "Deepavali"
+  },
+  {
+   "id": "tb-205",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-05-17",
+   "expected": "2027-05-17",
+   "note": "Hari Raya Haji"
+  },
+  {
+   "id": "tb-206",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-05-20",
+   "expected": "2027-05-20",
+   "note": "Vesak Day"
+  },
+  {
+   "id": "tb-207",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-208",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-209",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-210",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-01-27",
+   "expected": "2025-01-27",
+   "note": "2025-01-27 Australia Day"
+  },
+  {
+   "id": "tb-211",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-06-02",
+   "expected": "2025-06-02",
+   "note": "2025-06-02 Reconciliation Day"
+  },
+  {
+   "id": "tb-212",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-03-10",
+   "expected": "2025-03-10",
+   "note": "2025-03-10 Canberra Day"
+  },
+  {
+   "id": "tb-213",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-03-03",
+   "expected": "2025-03-03",
+   "note": "2025-03-03 Labour Day"
+  },
+  {
+   "id": "tb-214",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-09-29",
+   "expected": "2025-09-29",
+   "note": "2025-09-29 King's Birthday"
+  },
+  {
+   "id": "tb-215",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-10-06",
+   "expected": "2025-10-06",
+   "note": "2025-10-06 King's Birthday"
+  },
+  {
+   "id": "tb-216",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-05-05",
+   "expected": "2025-05-05",
+   "note": "2025-05-05 Labour Day"
+  },
+  {
+   "id": "tb-217",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-10-06",
+   "expected": "2025-10-06",
+   "note": "2025-10-06 Labour Day"
+  },
+  {
+   "id": "tb-218",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-03-10",
+   "expected": "2025-03-10",
+   "note": "2025-03-10 Adelaide Cup Day"
+  },
+  {
+   "id": "tb-219",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-11-04",
+   "expected": "2025-11-04",
+   "note": "2025-11-04 Melbourne Cup"
+  },
+  {
+   "id": "tb-220",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-08-04",
+   "expected": "2025-08-04",
+   "note": "2025-08-04 Picnic Day"
+  },
+  {
+   "id": "tb-221",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-03-10",
+   "expected": "2025-03-10",
+   "note": "2025-03-10 Eight Hours Day"
+  },
+  {
+   "id": "tb-222",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-223",
+   "category": "public_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-224",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-225",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-226",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-12-24T19:00:00+10:30",
+   "expected": "2025-12-24T19:00:00+10:30",
+   "note": "part_day.from 19:00 in Australia/Adelaide"
+  },
+  {
+   "id": "tb-227",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-228",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-229",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-12-24T19:00:00+09:30",
+   "expected": "2025-12-24T19:00:00+09:30",
+   "note": "part_day.from 19:00 in Australia/Darwin"
+  },
+  {
+   "id": "tb-230",
+   "category": "part_day_holidays",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-231",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31",
+   "expected": "2026-12-31",
+   "note": ""
+  },
+  {
+   "id": "tb-232",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-04",
+   "expected": "2027-01-04",
+   "note": ""
+  },
+  {
+   "id": "tb-233",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-05",
+   "expected": "2027-01-05",
+   "note": ""
+  },
+  {
+   "id": "tb-234",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-06-16",
+   "expected": "2026-06-16",
+   "note": ""
+  },
+  {
+   "id": "tb-235",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-04-14",
+   "expected": "2026-04-14",
+   "note": ""
+  },
+  {
+   "id": "tb-236",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-04-13",
+   "expected": "2026-04-13",
+   "note": ""
+  },
+  {
+   "id": "tb-237",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-07-14",
+   "expected": "2026-07-14",
+   "note": ""
+  },
+  {
+   "id": "tb-238",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31",
+   "expected": "2026-12-31",
+   "note": ""
+  },
+  {
+   "id": "tb-239",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-12-31",
+   "expected": "2026-12-31",
+   "note": ""
+  },
+  {
+   "id": "tb-240",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 12.0,
+   "expected": 12,
+   "note": ""
+  },
+  {
+   "id": "tb-241",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 21.0,
+   "expected": 21,
+   "note": ""
+  },
+  {
+   "id": "tb-242",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-243",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-244",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": true,
+   "expected": true,
+   "note": ""
+  },
+  {
+   "id": "tb-245",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-05-07",
+   "expected": "2026-05-07",
+   "note": ""
+  },
+  {
+   "id": "tb-246",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-09-24",
+   "expected": "2026-09-24",
+   "note": ""
+  },
+  {
+   "id": "tb-247",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-23",
+   "expected": "2027-03-23",
+   "note": ""
+  },
+  {
+   "id": "tb-248",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 18.0,
+   "expected": 18,
+   "note": ""
+  },
+  {
+   "id": "tb-249",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 19.0,
+   "expected": 19,
+   "note": ""
+  },
+  {
+   "id": "tb-250",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-09",
+   "expected": "2027-03-09",
+   "note": ""
+  },
+  {
+   "id": "tb-251",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-02-12",
+   "expected": "2027-02-12",
+   "note": ""
+  },
+  {
+   "id": "tb-252",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-10-27",
+   "expected": "2027-10-27",
+   "note": ""
+  },
+  {
+   "id": "tb-253",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 19.0,
+   "expected": 19,
+   "note": ""
+  },
+  {
+   "id": "tb-254",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 20.0,
+   "expected": 20,
+   "note": ""
+  },
+  {
+   "id": "tb-255",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-12-29",
+   "expected": "2025-12-29",
+   "note": ""
+  },
+  {
+   "id": "tb-256",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-04-29",
+   "expected": "2025-04-29",
+   "note": ""
+  },
+  {
+   "id": "tb-257",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-06-03",
+   "expected": "2025-06-03",
+   "note": ""
+  },
+  {
+   "id": "tb-258",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2025-11-05",
+   "expected": "2025-11-05",
+   "note": ""
+  },
+  {
+   "id": "tb-259",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 20.0,
+   "expected": 20,
+   "note": ""
+  },
+  {
+   "id": "tb-260",
+   "category": "business_days",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 22.0,
+   "expected": 22,
+   "note": ""
+  },
+  {
+   "id": "tb-261",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-W53",
+   "expected": "2026-W53",
+   "note": ""
+  },
+  {
+   "id": "tb-262",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2026-W53",
+   "expected": "2026-W53",
+   "note": ""
+  },
+  {
+   "id": "tb-263",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-W01",
+   "expected": "2027-W01",
+   "note": ""
+  },
+  {
+   "id": "tb-264",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "Tuesday",
+   "expected": "Tuesday",
+   "note": ""
+  },
+  {
+   "id": "tb-265",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "Friday",
+   "expected": "Friday",
+   "note": ""
+  },
+  {
+   "id": "tb-266",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "Monday",
+   "expected": "Monday",
+   "note": ""
+  },
+  {
+   "id": "tb-267",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": false,
+   "expected": false,
+   "note": ""
+  },
+  {
+   "id": "tb-268",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 90.0,
+   "expected": 90,
+   "note": ""
+  },
+  {
+   "id": "tb-269",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-03-15",
+   "expected": "2027-03-15",
+   "note": ""
+  },
+  {
+   "id": "tb-270",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-02-28",
+   "expected": "2027-02-28",
+   "note": ""
+  },
+  {
+   "id": "tb-271",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2029-02-28",
+   "expected": "2029-02-28",
+   "note": ""
+  },
+  {
+   "id": "tb-272",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2027-01-15T08:00:00+00:00",
+   "expected": "2027-01-15T08:00:00+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-273",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": "2038-01-19T03:14:07+00:00",
+   "expected": "2038-01-19T03:14:07+00:00",
+   "note": ""
+  },
+  {
+   "id": "tb-274",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 1798722000.0,
+   "expected": 1798722000,
+   "note": ""
+  },
+  {
+   "id": "tb-275",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 120.0,
+   "expected": 120,
+   "note": ""
+  },
+  {
+   "id": "tb-276",
+   "category": "calendar_arithmetic",
+   "correct": true,
+   "reason": "exact match",
+   "parsed": 366.0,
+   "expected": 366,
+   "note": ""
+  }
+ ]
+}

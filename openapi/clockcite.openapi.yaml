@@ -1,0 +1,1547 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "ClockCite API"
+  version: "0.1.0"
+  summary: "Time zones, public holidays, working days and sun times, with sources."
+  description: |
+    Time zones, dates, public holidays and working days for AI agents and developers, every answer with its source.
+
+    **No key needed to start.** Every GET route below works without a key: 100 units a day per IP address
+    (most calls cost 1 unit; `X-Cost-Units` says what a call cost). A free key gives 5,000 units a month: send it as
+    `Authorization: Bearer <key>` or `X-API-Key: <key>`. Create one with `POST /v1/keys`. The SDKs read it from the
+    `CLOCKCITE_API_KEY` environment variable.
+
+    **Sources.** Every answer carries an `attribution` string and, for metered routes, a `provenance` block
+    (engine, computed_at, plan). Time zone rules come from the IANA tz database; sun and moon from
+    astronomy-engine (MIT). Public holidays come from each government's own published list where ClockCite's registry
+    holds it (`source: registry`, with a `source_url`), and from python-holidays (MIT) elsewhere (`source:
+    python-holidays`). Show the `attribution` wherever you show the data.
+
+    **Time semantics.** Wall times are `YYYY-MM-DD HH:MM[:SS]` or `YYYY-MM-DDTHH:MM[:SS]` without an offset, read in the
+    zone you name. A wall time that happens twice (clocks fall back) resolves to the earlier instant; one that never
+    happens (clocks spring forward) is shifted past the gap. `resolution` says which. Zone names may be IANA ids
+    (`Europe/Warsaw`), cities (`Vancouver`) or natural names (`Pacific Time (Canada)`); an ambiguous name adds `warnings`
+    with the alternative answers.
+
+    **Errors** are always JSON: `{"error": {"code", "message", ...}, "attribution"}`. 429 carries `Retry-After` and
+    `error.retry_after_seconds`.
+
+    **MCP.** The same data is an MCP server at `/mcp` (Streamable HTTP). An assistant can connect, list the
+    tools and call them without a key, on the same 100 units a day per IP address. A key (Bearer or X-API-Key) or OAuth
+    2.1 sign-in lifts that. Tool calls cost the units of the matching REST route.
+
+    This document covers ClockCite: time, dates, holidays, name days, working days, sun and moon, keys, MCP and widgets.
+    The server's other routes are listed in `x-excluded-routes` at the end, with the reason.
+  contact:
+    name: "ClockCite support"
+    email: "aardappvark@proton.me"
+    url: "https://undersigned.provenby.dev/clockcite"
+  termsOfService: "https://undersigned.provenby.dev/clockcite/terms/"
+  license:
+    name: API terms of service (data licences are named in each response)
+    url: "https://undersigned.provenby.dev/clockcite/terms/"
+servers:
+  - url: "https://undersigned.provenby.dev/clockcite/api"
+    description: Production
+security:
+  - {}
+  - bearerKey: []
+  - apiKeyHeader: []
+tags:
+  - name: time
+    description: World clock, conversion, zone facts, date math, durations, Unix time. Module `time`.
+  - name: holidays
+    description: Public holidays by country and region, name days. Module `holidays`.
+  - name: workdays
+    description: Working-day questions that count weekends and public holidays.
+  - name: meetings
+    description: Stateless check of calendar events an assistant already read (holidays, weekends, working hours, clock changes). Module `time`.
+  - name: units
+    description: Measurements with exact results and their legal definitions. Module `units`.
+  - name: sky
+    description: Sunrise, sunset, twilight, moon phase, seasons, eclipses. Module `sky`.
+  - name: account
+    description: Free keys and usage.
+  - name: mcp
+    description: Model Context Protocol server and its OAuth discovery.
+  - name: widgets
+    description: Embeddable `<cc-*>` web components and their stats.
+externalDocs:
+  description: Plain-markdown docs for AI coding agents (llms.txt)
+  url: "https://undersigned.provenby.dev/clockcite"
+
+paths:
+  # ------------------------------------------------------------------ time
+  /v1/time/now:
+    get:
+      tags: [time]
+      operationId: timeNow
+      summary: Current time in one or more zones
+      parameters:
+        - name: timezones
+          in: query
+          description: Comma-separated zones, 1 to 20. IANA ids, cities or natural names. Default UTC.
+          schema: { type: string, default: UTC, examples: ["UTC,Europe/Warsaw"] }
+      responses:
+        "200":
+          description: One entry per zone.
+          headers: { X-Cost-Units: { $ref: "#/components/headers/X-Cost-Units" } }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [attribution, zones]
+                    properties:
+                      zones: { type: array, items: { $ref: "#/components/schemas/ZonedTime" } }
+                      view: { $ref: "#/components/schemas/View" }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/time/convert:
+    get:
+      tags: [time]
+      operationId: timeConvert
+      summary: Convert a wall-clock time from one zone to others (DST-aware)
+      parameters:
+        - { name: datetime, in: query, required: true, description: "Wall time in `from`: YYYY-MM-DD HH:MM[:SS]", schema: { type: string, examples: ["2026-03-08 02:30"] } }
+        - { name: from, in: query, required: true, description: Source zone, schema: { type: string, examples: ["America/New_York"] } }
+        - { name: to, in: query, required: true, description: "Target zones, comma-separated, 1 to 20", schema: { type: string, examples: ["UTC,Asia/Tokyo"] } }
+      responses:
+        "200":
+          description: The instant in every target zone, plus a one-line `answer`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [resolution, answer, from, to]
+                    properties:
+                      resolution: { $ref: "#/components/schemas/Resolution" }
+                      answer: { type: string, description: "Human-readable summary, safe to quote." }
+                      from: { $ref: "#/components/schemas/ZonedTime" }
+                      to: { type: array, items: { $ref: "#/components/schemas/ConvertedTime" } }
+                      view: { $ref: "#/components/schemas/View" }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/time/zone:
+    get:
+      tags: [time]
+      operationId: timeZone
+      summary: Offset, DST state and the next transition of a zone
+      parameters:
+        - { name: timezone, in: query, required: true, schema: { type: string, examples: ["Europe/London"] } }
+        - { name: datetime, in: query, description: Evaluate as of this wall time in the zone (default now), schema: { type: string } }
+      responses:
+        "200":
+          description: Zone facts.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [timezone, as_of, utc_offset, standard_offset, dst_active, abbreviation, next_transition]
+                    properties:
+                      timezone: { type: string }
+                      input_name: { type: string, description: "The name you sent, when it was not the IANA id." }
+                      as_of: { type: string }
+                      utc_offset: { $ref: "#/components/schemas/Offset" }
+                      standard_offset: { $ref: "#/components/schemas/Offset" }
+                      dst_active: { type: boolean }
+                      abbreviation: { type: string, description: "Only a real abbreviation (EDT, CET); otherwise GMT+n. Never claims DST that is not in effect." }
+                      next_transition:
+                        oneOf:
+                          - type: "null"
+                          - type: object
+                            required: [at_utc, offset_before, offset_after]
+                            properties:
+                              at_utc: { type: string, format: date-time }
+                              offset_before: { $ref: "#/components/schemas/Offset" }
+                              offset_after: { $ref: "#/components/schemas/Offset" }
+                      clock_changes_this_year:
+                        type: array
+                        description: Every clock change in the zone in the year of `as_of`.
+                        items:
+                          type: object
+                          required: [date, change, local_before, local_after, offset_before, offset_after, at_utc]
+                          properties:
+                            date: { type: string, format: date }
+                            change: { type: string, examples: [forward, back] }
+                            local_before: { type: string, examples: ["2026-03-29T01:00"] }
+                            local_after: { type: string, examples: ["2026-03-29T02:00"] }
+                            offset_before: { $ref: "#/components/schemas/Offset" }
+                            offset_after: { $ref: "#/components/schemas/Offset" }
+                            at_utc: { type: string, format: date-time }
+                      view: { $ref: "#/components/schemas/View" }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/time/math:
+    get:
+      tags: [time]
+      operationId: timeMath
+      summary: Add or subtract a duration. Calendar parts act on the wall clock (months clamp); hours and smaller on elapsed time
+      parameters:
+        - { name: datetime, in: query, required: true, schema: { type: string, examples: ["2026-01-31T10:00"] } }
+        - { name: timezone, in: query, schema: { type: string, default: UTC } }
+        - { name: years, in: query, schema: { type: integer } }
+        - { name: months, in: query, schema: { type: integer } }
+        - { name: weeks, in: query, schema: { type: integer } }
+        - { name: days, in: query, schema: { type: integer } }
+        - { name: hours, in: query, schema: { type: integer } }
+        - { name: minutes, in: query, schema: { type: integer } }
+        - { name: seconds, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: "`result`, or with no duration given, `facts` about the date (leap year, days in month)."
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    properties:
+                      resolution: { $ref: "#/components/schemas/Resolution" }
+                      result: { $ref: "#/components/schemas/ZonedTime" }
+                      datetime: { $ref: "#/components/schemas/ZonedTime" }
+                      facts: { type: object, properties: { leap_year: { type: boolean }, days_in_month: { type: integer } } }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/time/duration:
+    get:
+      tags: [time]
+      operationId: timeDuration
+      summary: Exact elapsed time between two wall-clock times (DST-correct)
+      parameters:
+        - { name: start, in: query, required: true, schema: { type: string } }
+        - { name: end, in: query, required: true, schema: { type: string } }
+        - { name: start_timezone, in: query, schema: { type: string, default: UTC } }
+        - { name: end_timezone, in: query, description: Default start_timezone, schema: { type: string } }
+      responses:
+        "200":
+          description: The duration, split and as words.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [total_seconds, days, hours, minutes, seconds, human]
+                    properties:
+                      start_resolution: { $ref: "#/components/schemas/Resolution" }
+                      end_resolution: { $ref: "#/components/schemas/Resolution" }
+                      total_seconds: { type: integer }
+                      days: { type: integer }
+                      hours: { type: integer }
+                      minutes: { type: integer }
+                      seconds: { type: integer }
+                      human: { type: string, examples: ["23 hours"] }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/time/unix:
+    get:
+      tags: [time]
+      operationId: timeUnix
+      summary: Unix time to zoned time, or a wall time to Unix time
+      description: Give `value` (seconds or milliseconds, auto-detected) or `datetime`, not both.
+      parameters:
+        - { name: value, in: query, schema: { type: number } }
+        - { name: datetime, in: query, schema: { type: string } }
+        - { name: timezone, in: query, schema: { type: string, default: UTC } }
+      responses:
+        "200":
+          description: The zoned time.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [zoned]
+                    properties:
+                      zoned: { $ref: "#/components/schemas/ZonedTime" }
+                      note: { type: string }
+                      resolution: { $ref: "#/components/schemas/Resolution" }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/time/zones:
+    get:
+      tags: [time]
+      operationId: timeZones
+      summary: Search the IANA zone list (free, not metered)
+      parameters:
+        - { name: query, in: query, description: "Substring, case-insensitive", schema: { type: string } }
+      responses:
+        "200":
+          description: Matching zone ids.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, truncated, timezones]
+                properties:
+                  attribution: { type: string }
+                  count: { type: integer }
+                  truncated: { type: boolean }
+                  timezones: { type: array, items: { type: string } }
+  /v1/time/resolve:
+    get:
+      tags: [time]
+      operationId: timeResolve
+      summary: Turn a natural zone name into an IANA id, with the alternatives (free, not metered)
+      description: '"Pacific Time" -> America/Los_Angeles, alternatives America/Vancouver. Check `alternatives` before relying on an answer for a name that several places share.'
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, examples: ["Pacific Time (Canada)"] } }
+      responses:
+        "200":
+          description: The resolved zone.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [input, timezone, alternatives, matched_by]
+                properties:
+                  attribution: { type: string }
+                  input: { type: string }
+                  timezone: { type: string }
+                  alternatives: { type: array, items: { type: string } }
+                  matched_by: { type: string, examples: [alias, iana, city] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  # ------------------------------------------------------------------ holidays
+  /v1/holidays:
+    get:
+      tags: [holidays]
+      operationId: holidays
+      summary: Public holidays of one country (or region) for a year
+      description: |
+        Years 2024-2035. Public holidays only unless you ask for more with `category`. `days_off` is the number of days
+        people have off: a holiday that falls on a weekend and is observed on another date has two rows and counts once.
+        `estimated` = a lunar-calendar date that may shift by a day with moon sighting.
+      parameters:
+        - $ref: "#/components/parameters/country"
+        - { name: year, in: query, description: Default the current year (UTC), schema: { type: integer, minimum: 2024, maximum: 2035 } }
+        - $ref: "#/components/parameters/lang"
+        - $ref: "#/components/parameters/category"
+        - $ref: "#/components/parameters/subdiv"
+      responses:
+        "200":
+          description: The year's holidays.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [country, year, lang, count, days_off, holidays]
+                    properties:
+                      answer: { type: string, description: "One line, safe to quote. Given for public holidays (the default `category`).", examples: ["PL 2026: 14 public holidays."] }
+                      days_off: { type: integer, description: "Public holidays counted once each, on the date people have off. `count` is the number of rows." }
+                      other_categories: { type: array, items: { type: string }, description: "Other lists this country has, when the answer holds public holidays only. Ask for them with `category`.", examples: [[government, unofficial]] }
+                      country: { type: string }
+                      year: { type: integer }
+                      lang: { type: string }
+                      count: { type: integer }
+                      subdivision: { $ref: "#/components/schemas/Subdivision" }
+                      holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      meta: { $ref: "#/components/schemas/HolidayMeta" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/holidays/regions:
+    get:
+      tags: [holidays]
+      operationId: holidayRegions
+      summary: A country's regions (states, provinces) that have their own holidays
+      parameters:
+        - $ref: "#/components/parameters/country"
+        - $ref: "#/components/parameters/lang"
+      responses:
+        "200":
+          description: Regions. `code` is null for non-ISO areas; pass their `subdiv` key instead.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [country, count, regions]
+                    properties:
+                      country: { type: string }
+                      lang: { type: string }
+                      count: { type: integer }
+                      regions:
+                        type: array
+                        items:
+                          type: object
+                          required: [subdiv, name]
+                          properties:
+                            code: { type: [string, "null"] }
+                            subdiv: { type: string }
+                            name: { type: string }
+                            name_lang: { type: string }
+                            names: { type: object, additionalProperties: { type: string } }
+                      meta: { $ref: "#/components/schemas/HolidayMeta" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/holidays/upcoming:
+    get:
+      tags: [holidays]
+      operationId: holidaysUpcoming
+      summary: Public holidays in the next N days
+      description: Public holidays only unless you ask for more with `category`.
+      parameters:
+        - $ref: "#/components/parameters/country"
+        - $ref: "#/components/parameters/subdiv"
+        - { name: days, in: query, schema: { type: integer, default: 28, minimum: 1, maximum: 120 } }
+        - { name: from, in: query, description: "YYYY-MM-DD; default today in `tz`", schema: { type: string, format: date } }
+        - { name: tz, in: query, description: IANA zone for "today", schema: { type: string, default: UTC } }
+        - $ref: "#/components/parameters/lang"
+        - $ref: "#/components/parameters/category"
+      responses:
+        "200":
+          description: Holidays in the window, each with `days_until`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [country, from, to, days, count, holidays]
+                    properties:
+                      country: { type: string }
+                      lang: { type: string }
+                      subdivision: { $ref: "#/components/schemas/Subdivision" }
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      days: { type: integer }
+                      count: { type: integer }
+                      holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      meta: { $ref: "#/components/schemas/HolidayMeta" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/holidays/date/{date}:
+    get:
+      tags: [holidays]
+      operationId: holidaysOnDate
+      summary: Which countries have a public holiday on a date
+      description: Public holidays only unless you ask for more with `category`.
+      parameters:
+        - { name: date, in: path, required: true, description: "YYYY-MM-DD, 2024-2035", schema: { type: string, format: date, examples: ["2026-12-25"] } }
+        - { name: countries, in: query, description: Comma-separated ISO 3166-1 alpha-2 codes (max 50). Default every country., schema: { type: string, examples: ["PL,DE,US"] } }
+        - $ref: "#/components/parameters/lang"
+        - $ref: "#/components/parameters/category"
+        - $ref: "#/components/parameters/subdiv"
+      responses:
+        "200":
+          description: The holidays on that date.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [date, year, count, holidays]
+                    properties:
+                      date: { type: string, format: date }
+                      year: { type: integer }
+                      lang: { type: string }
+                      countries: { oneOf: [{ type: string, const: all }, { type: array, items: { type: string } }] }
+                      count: { type: integer }
+                      holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      meta: { $ref: "#/components/schemas/HolidayMeta" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/namedays:
+    get:
+      tags: [holidays]
+      operationId: namedays
+      summary: Name days of a country, for a day or for a name
+      description: Give `date` (MM-DD) or `name`, not both; neither = today in `tz`. Show `attribution` and `source` (CC BY-SA).
+      parameters:
+        - { name: country, in: query, required: true, schema: { type: string, examples: [CZ] } }
+        - { name: date, in: query, schema: { type: string, examples: ["10-15"] } }
+        - { name: name, in: query, schema: { type: string, minLength: 2, maxLength: 40 } }
+        - { name: year, in: query, description: Leap-year handling, schema: { type: integer } }
+        - { name: tz, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The day's names, or a name's dates.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [country, content_licence, attribution]
+                    properties:
+                      country: { type: string }
+                      lang: { type: string }
+                      date: { type: string }
+                      year: { type: integer }
+                      names: { type: array, items: { type: string } }
+                      name: { type: string }
+                      dates: { type: array, items: { type: string } }
+                      matches: { type: array, items: { type: object, properties: { date: { type: string }, name: { type: string } } } }
+                      content_licence: { type: string }
+                      source: { type: object, properties: { title: { type: string }, url: { type: string, format: uri }, revid: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/namedays/countries:
+    get:
+      tags: [holidays]
+      operationId: namedayCountries
+      summary: The countries with a name-day calendar, and those left out with the reason
+      responses:
+        "200":
+          description: Countries.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [countries, excluded]
+                    properties:
+                      build: { type: string }
+                      content_licence: { type: string }
+                      countries: { type: object, additionalProperties: { type: object, properties: { lang: { type: string }, days: { type: integer }, names: { type: integer }, licence: { type: string } } } }
+                      excluded: { type: object, additionalProperties: { type: string } }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ------------------------------------------------------------------ working days
+  /v1/workdays/is:
+    get:
+      tags: [workdays]
+      operationId: workdaysIs
+      summary: Is this date a working day?
+      description: Weekend from the country's current rule; holidays of category `public` unless `categories` says otherwise. A year the data does not model is 422 `not_modelled`, never a guess.
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - $ref: "#/components/parameters/country"
+        - $ref: "#/components/parameters/subdiv"
+        - $ref: "#/components/parameters/categories"
+        - $ref: "#/components/parameters/lang"
+      responses:
+        "200":
+          description: The answer and why.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/WorkdayBase"
+                  - type: object
+                    required: [date, weekday, is_working_day, reason, is_weekend, is_holiday]
+                    properties:
+                      date: { type: string, format: date }
+                      weekday: { type: string }
+                      is_working_day: { type: boolean }
+                      reason: { enum: [weekend, holiday, null] }
+                      is_weekend: { type: boolean }
+                      is_holiday: { type: boolean }
+                      holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      other_holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      source: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/NotModelled" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/workdays/between:
+    get:
+      tags: [workdays]
+      operationId: workdaysBetween
+      summary: Count working days between two dates (at most 10 years apart)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - $ref: "#/components/parameters/country"
+        - $ref: "#/components/parameters/subdiv"
+        - { name: inclusive, in: query, description: "start (default: from counted, to not, so adjacent ranges add up), end, both, none", schema: { type: string, enum: [start, end, both, none], default: start } }
+        - $ref: "#/components/parameters/categories"
+      responses:
+        "200":
+          description: Counts.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/WorkdayBase"
+                  - type: object
+                    required: [from, to, calendar_days, working_days, weekend_days, holiday_days]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      inclusive: { type: string }
+                      counted_from: { type: string }
+                      counted_to: { type: string }
+                      calendar_days: { type: integer }
+                      working_days: { type: integer }
+                      weekend_days: { type: integer }
+                      holiday_days: { type: integer }
+                      holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/NotModelled" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/workdays/add:
+    get:
+      tags: [workdays]
+      operationId: workdaysAdd
+      summary: Move a date by N working days (the start date is not counted)
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: days, in: query, required: true, schema: { type: integer, minimum: -3650, maximum: 3650 } }
+        - $ref: "#/components/parameters/country"
+        - $ref: "#/components/parameters/subdiv"
+        - $ref: "#/components/parameters/categories"
+      responses:
+        "200":
+          description: The resulting date and what was skipped.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/WorkdayBase"
+                  - type: object
+                    required: [date, days, result, result_weekday]
+                    properties:
+                      date: { type: string, format: date }
+                      date_is_working_day: { type: boolean }
+                      days: { type: integer }
+                      result: { type: string, format: date }
+                      result_weekday: { type: string }
+                      calendar_days_moved: { type: integer }
+                      weekend_days_skipped: { type: integer }
+                      holidays_skipped: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/NotModelled" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/workdays/calendar:
+    get:
+      tags: [workdays]
+      operationId: workdaysCalendar
+      summary: A year of working days, by month
+      parameters:
+        - { name: year, in: query, required: true, schema: { type: integer } }
+        - $ref: "#/components/parameters/country"
+        - $ref: "#/components/parameters/subdiv"
+        - $ref: "#/components/parameters/categories"
+        - { name: detail, in: query, description: "true adds every day: {date, weekday, working, reason}", schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Totals and months.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/WorkdayBase"
+                  - type: object
+                    required: [year, totals, months]
+                    properties:
+                      year: { type: integer }
+                      totals:
+                        type: object
+                        properties: { calendar_days: { type: integer }, working_days: { type: integer }, weekend_days: { type: integer }, holiday_days: { type: integer } }
+                      months:
+                        type: array
+                        items: { type: object, properties: { month: { type: integer }, working_days: { type: integer }, weekend_days: { type: integer }, holiday_days: { type: integer } } }
+                      holidays: { type: array, items: { $ref: "#/components/schemas/Holiday" } }
+                      days: { type: array, items: { type: object } }
+                      note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/NotModelled" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ------------------------------------------------------------------ meetings
+  /v1/meetings/check:
+    post:
+      tags: [meetings]
+      operationId: meetingsCheck
+      summary: Check meetings for holidays, weekends, working hours and clock changes (stateless)
+      description: |
+        For AI assistants that already read a user's calendar with their own connector (Google Calendar, Outlook,
+        Calendly). Pass the events and each attendee's time zone, country and region; get back each attendee's local
+        start and end and the problems to warn about. Call it before proposing, booking or confirming any meeting that
+        involves more than one time zone or country, or a date near a holiday or clock change.
+
+        Stateless: the events are processed in memory for this request only. They are not stored, request bodies are
+        not logged, and ClockCite never connects to a calendar or fetches a calendar URL (send the iCalendar text
+        itself; a URL in `ics` is refused).
+
+        Per attendee flags: `public_holiday` (name and source), `weekend` (the country's own weekend, e.g. Fri-Sat in
+        Saudi Arabia), `outside_working_hours` (default 09:00-17:00 on the country's working days),
+        `dst_transition_within_7_days` (date and offset change, either side of the meeting). Per event:
+        `nonexistent_local_time` and `ambiguous_local_time` (local input on a clock-change day),
+        `offset_mismatch` (the offset given disagrees with the tz database for the event's zone at that instant; the
+        instant as written is used and both readings are returned) and `date_differs_across_attendees`.
+
+        Every answer carries `tzdb.version` (null when the runtime does not expose it), the holiday source and, per
+        attendee and event, `holiday_check`: `regional`, `national`, `national_archive` or `none`, so an assistant can
+        say how sure it is. Up to 500 events (after expanding `ics`) and 5,000 event x attendee checks per call.
+        Recurring `ics` events expand on the wall clock of their DTSTART zone inside `window`; single events are always
+        checked. 1 unit per started 10 events (charged at the 50-unit cap, the rest given back).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                events:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [start, end]
+                    properties:
+                      id: { type: string }
+                      title: { type: string }
+                      start: { $ref: "#/components/schemas/MeetingTime" }
+                      end: { $ref: "#/components/schemas/MeetingTime" }
+                      timezone:
+                        type: string
+                        description: The event's IANA zone. Needed for local times; checked against any offset given (offset_mismatch).
+                      attendees:
+                        type: array
+                        maxItems: 50
+                        description: Defaults to the top-level attendees.
+                        items: { $ref: "#/components/schemas/MeetingAttendee" }
+                ics:
+                  type: string
+                  maxLength: 262144
+                  description: |
+                    Raw iCalendar text: VEVENT with DTSTART/DTEND/DURATION (UTC, TZID or floating; VALUE=DATE for all
+                    day), RRULE (FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY with ordinals,
+                    BYMONTHDAY, BYMONTH, WKST), EXDATE, RDATE, RECURRENCE-ID and STATUS:CANCELLED. Other RRULE parts make
+                    that VEVENT an error in `ics.errors`. Never a URL.
+                attendees:
+                  type: array
+                  maxItems: 50
+                  description: Attendees for every event that lists none, and for all `ics` events.
+                  items: { $ref: "#/components/schemas/MeetingAttendee" }
+                timezone:
+                  type: string
+                  description: Zone for local times that carry none (e.g. floating iCalendar times).
+                window:
+                  type: object
+                  additionalProperties: false
+                  description: Inclusive local-date range for expanding recurring `ics` events. Default today + 90 days; at most 366 days.
+                  properties:
+                    from: { type: string, format: date }
+                    to: { type: string, format: date }
+                lang: { type: string, default: en, description: Language for holiday names. }
+                detail:
+                  type: string
+                  enum: [full, compact]
+                  default: full
+                  description: compact drops the structured details (flags and messages stay) and shortens events with no flags.
+            examples:
+              two_countries:
+                summary: A New York meeting with a colleague in Edinburgh
+                value:
+                  events:
+                    - id: q3-review
+                      title: Q3 review
+                      start: "2026-08-03T10:00:00"
+                      end: "2026-08-03T11:00:00"
+                      timezone: America/New_York
+                  attendees:
+                    - { name: Dana, timezone: America/New_York, country: US }
+                    - { name: Alex, timezone: Europe/London, region: GB-SCT }
+      responses:
+        "200":
+          description: The events with every problem found, and how sure the answer is.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingsCheck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413":
+          description: Request body too large for this deployment.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ------------------------------------------------------------------ sky
+  /v1/sky:
+    get:
+      tags: [sky]
+      operationId: sky
+      summary: Sunrise, sunset, twilight and moon for a place and local date
+      description: The day is the civil day in `tz`. Polar day/night is a `sun.state`, not an error. Years 1900-2100.
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: lon, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: date, in: query, description: "YYYY-MM-DD, default today in tz", schema: { type: string, format: date } }
+        - { name: tz, in: query, schema: { type: string, default: UTC } }
+        - { name: elevation, in: query, description: Metres above sea level, schema: { type: number } }
+      responses:
+        "200":
+          description: Sun and moon. Each time is `{utc, local}`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [date, tz, sun, moon]
+                    properties:
+                      date: { type: string, format: date }
+                      tz: { type: string }
+                      utc_offset_at_noon: { $ref: "#/components/schemas/Offset" }
+                      observer: { type: object, properties: { lat: { type: number }, lon: { type: number }, elevation_m: { type: number } } }
+                      sun:
+                        type: object
+                        required: [state]
+                        properties:
+                          state: { type: string, examples: [normal, polar_day, polar_night, no_sunrise, no_sunset] }
+                          message: { type: [string, "null"] }
+                          sunrise: { $ref: "#/components/schemas/NullableInstant" }
+                          sunset: { $ref: "#/components/schemas/NullableInstant" }
+                          solar_noon: { $ref: "#/components/schemas/NullableInstant" }
+                          solar_noon_altitude_deg: { type: number }
+                          day_length: { type: object, properties: { seconds: { type: integer }, hhmm: { type: string } } }
+                          twilight: { type: object }
+                      moon: { type: object }
+                      meta: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/sky/seasons:
+    get:
+      tags: [sky]
+      operationId: skySeasons
+      summary: Equinoxes and solstices of a year
+      parameters:
+        - { name: year, in: query, description: "1900-2100, default this year", schema: { type: integer } }
+        - { name: tz, in: query, schema: { type: string, default: UTC } }
+      responses:
+        "200":
+          description: Four events.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [year, seasons]
+                    properties:
+                      year: { type: integer }
+                      tz: { type: string }
+                      seasons:
+                        type: array
+                        items:
+                          type: object
+                          required: [event, utc, local]
+                          properties:
+                            event: { type: string }
+                            utc: { type: string }
+                            local: { type: string }
+                            date_utc: { type: string }
+                            northern_hemisphere_starts: { type: string }
+                            southern_hemisphere_starts: { type: string }
+                      meta: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/sky/eclipses:
+    get:
+      tags: [sky]
+      operationId: skyEclipses
+      summary: Solar and lunar eclipses of a year, with local visibility when lat and lon are given (2 units)
+      parameters:
+        - { name: year, in: query, schema: { type: integer } }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lon, in: query, schema: { type: number } }
+        - { name: tz, in: query, schema: { type: string, default: UTC } }
+      responses:
+        "200":
+          description: Eclipses.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [year, solar_eclipses, lunar_eclipses]
+                    properties:
+                      year: { type: integer }
+                      tz: { type: string }
+                      observer: { type: [object, "null"] }
+                      solar_eclipses: { type: array, items: { type: object } }
+                      lunar_eclipses: { type: array, items: { type: object } }
+                      meta: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ------------------------------------------------------------------ account
+  /v1/keys:
+    post:
+      tags: [account]
+      operationId: createKey
+      summary: Create a free API key (5,000 units a month). Shown once; only its hash is stored
+      description: |
+        Limited to 3 keys per address and 10 per network a day. `use_case=publication` also needs `declared_muu`.
+        With `widget.origins` this makes a WIDGET key: public by design (it sits in page source), valid only for the
+        widget routes, only from those origins, with a small allowance; the response then carries a private
+        `stats_token` for `GET /v1/widget/stats`.
+      security: [{}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [use_case]
+              properties:
+                use_case: { type: string, enum: [app, publication, internal, ai_agent] }
+                declared_muu: { type: integer, minimum: 0 }
+                declared_mau: { type: integer, minimum: 0 }
+                widget: { type: object, properties: { origins: { type: array, maxItems: 10, items: { type: string, format: uri } } } }
+                turnstile_token: { type: string, description: Required when the deployment has Cloudflare Turnstile on. }
+      responses:
+        "201":
+          description: The key (shown once).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_key]
+                properties:
+                  api_key: { type: string }
+                  use_case: { type: string }
+                  licence: { type: [object, string] }
+                  plan: { type: [object, string, "null"] }
+                  widget: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/keys/me:
+    get:
+      tags: [account]
+      operationId: keyMe
+      summary: Allowance left, credits and plans for your key (free, not metered)
+      security: [{ bearerKey: [] }, { apiKeyHeader: [] }]
+      responses:
+        "200":
+          description: Usage.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exists, free_limit, free_used, free_remaining]
+                properties:
+                  exists: { type: boolean }
+                  use_case: { type: [string, "null"] }
+                  month: { type: string }
+                  free_limit: { type: integer }
+                  free_used: { type: integer }
+                  free_remaining: { type: integer }
+                  credits: { type: integer }
+                  plans: { type: array, items: { type: object } }
+                  suspended: { type: boolean }
+                  suspend_reason: { type: [string, "null"] }
+                  created_at: { type: [string, integer, "null"], description: When the key was made. }
+                  attribution: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ------------------------------------------------------------------ MCP
+  /mcp:
+    post:
+      tags: [mcp]
+      operationId: mcp
+      summary: MCP server (Streamable HTTP, JSON-RPC 2.0)
+      description: |
+        Tools: time_now, time_convert, time_from_text, timezone_info, resolve_timezone, date_math, duration_between,
+        public_holidays, upcoming_public_holidays, is_working_day, add_working_days, working_days_between, check_meetings,
+        convert_units.
+        Answers are short by default; `detail: "full"` on any tool returns every field.
+        Works without a key on the daily allowance for your IP address (100 units); past it the server answers 401 with
+        `WWW-Authenticate: Bearer resource_metadata=...`, and a key (`Authorization: Bearer` or `X-API-Key`) or an
+        OAuth 2.1 access token carries on.
+      security: [{}, { bearerKey: [] }, { apiKeyHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JsonRpcRequest" }
+      responses:
+        "200":
+          description: JSON-RPC response (application/json) or a stream (text/event-stream).
+          content:
+            application/json: { schema: { type: object } }
+            text/event-stream: { schema: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /.well-known/oauth-protected-resource:
+    get:
+      tags: [mcp]
+      operationId: oauthProtectedResource
+      summary: OAuth 2.0 protected resource metadata for /mcp (RFC 9728)
+      security: [{}]
+      responses:
+        "200": { description: Metadata., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      tags: [mcp]
+      operationId: oauthProtectedResourceMcp
+      summary: The same metadata at the path-suffixed location some clients use
+      security: [{}]
+      responses:
+        "200": { description: Metadata., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [mcp]
+      operationId: oauthAuthorizationServer
+      summary: OAuth 2.0 authorization server metadata (RFC 8414)
+      security: [{}]
+      responses:
+        "200": { description: Metadata., content: { application/json: { schema: { type: object } } } }
+  /oauth/register:
+    post:
+      tags: [mcp]
+      operationId: oauthRegister
+      summary: Dynamic client registration (RFC 7591), for MCP connectors
+      security: [{}]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Client registered., content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /oauth/authorize:
+    get:
+      tags: [mcp]
+      operationId: oauthAuthorizePage
+      summary: Sign-in page where the user pastes or creates an API key (PKCE)
+      security: [{}]
+      responses:
+        "200": { description: HTML page., content: { text/html: { schema: { type: string } } } }
+    post:
+      tags: [mcp]
+      operationId: oauthAuthorizeSubmit
+      summary: Form post from the sign-in page
+      security: [{}]
+      requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object } } } }
+      responses:
+        "302": { description: Redirect back to the client with a code. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /oauth/token:
+    post:
+      tags: [mcp]
+      operationId: oauthToken
+      summary: Code exchange; the access token is an API key
+      security: [{}]
+      requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object } } } }
+      responses:
+        "200": { description: Token., content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /v1/units/convert:
+    get:
+      tags: [units]
+      operationId: unitsConvert
+      summary: Convert a measurement, with the exact result and the legal definition behind it
+      parameters:
+        - { name: value, in: query, required: true, description: "A number with its unit (5 ft, 6 ft 2 in), a number on its own with `from`, or the whole question (5 lb in kg)", schema: { type: string, examples: ["5 ft"] } }
+        - { name: from, in: query, description: "The unit, when `value` is only a number", schema: { type: string } }
+        - { name: to, in: query, description: "One or more units, comma separated. Leave it out when `value` is the whole question", schema: { type: string, examples: ["m"] } }
+        - { name: country, in: query, description: "The reader's country (ISO 3166-1 alpha-2). It decides how a comma in a number is read (1,000 is one thousand in AU, one in DE) and how unit names are spelled (meter in US, metre elsewhere)", schema: { type: string, examples: ["DE"] } }
+        - { name: lang, in: query, description: "The reader's language (BCP 47, e.g. fr-CA), used the same way as `country`", schema: { type: string } }
+        - { name: decimal, in: query, description: "The mark the reader writes decimals with, said outright; it overrides `country` and `lang`", schema: { type: string, enum: [comma, point] } }
+      responses:
+        "200":
+          description: The converted values.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Metered"
+                  - type: object
+                    required: [answer, input, results]
+                    properties:
+                      answer: { type: string, examples: ["5 ft = 1.524 m"] }
+                      input: { type: object }
+                      did_you_mean:
+                        type: array
+                        description: "Present when a number can be read two ways (1,000 m): the same question with the other reading, answered"
+                        items:
+                          type: object
+                          properties:
+                            query: { type: string, examples: ["1 m to km"] }
+                            read_as: { type: string }
+                            answer: { type: string, examples: ["1 m = 0.001 km"] }
+                      results:
+                        type: array
+                        items:
+                          type: object
+                          required: [to, value]
+                          properties:
+                            to: { type: string }
+                            unit: { type: string }
+                            quantity: { type: string, examples: [length] }
+                            value: { type: string, description: "Decimal text, so no digits are lost" }
+                            exact: { type: string, examples: ["381/250"] }
+                            exact_decimal: { type: string, examples: ["1.524"] }
+                            is_exact: { type: boolean }
+                            significant_figures: { type: integer }
+                      warnings: { $ref: "#/components/schemas/Warnings" }
+                      definitions: { type: array, items: { type: object } }
+                      sources: { type: object, description: The documents each definition cites., additionalProperties: { type: object } }
+                      method: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/units/list:
+    get:
+      tags: [units]
+      operationId: unitsList
+      summary: Every unit, with its symbol, names and definition
+      parameters:
+        - { name: query, in: query, description: "A name or symbol to search for", schema: { type: string } }
+      responses:
+        "200": { description: Units., content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ------------------------------------------------------------------ widgets
+  /widget/cc.js:
+    get:
+      tags: [widgets]
+      operationId: widgetBundle
+      summary: The `<cc-*>` web components bundle (cc-clock, cc-countdown, cc-holidays, cc-is-holiday, cc-business-days, cc-sun)
+      description: |
+        `<script src="https://undersigned.provenby.dev/clockcite/api/widget/cc.js" async></script>` then e.g. `<cc-clock zone="Europe/Warsaw"></cc-clock>`.
+        Common attributes: `key` (a widget key; without one the anonymous tier is used), `lang`, `theme` (auto|light|dark), `api`.
+        No cookies, no storage; the only network calls are GETs to the API that served the file.
+      security: [{}]
+      responses:
+        "200": { description: JavaScript., content: { text/javascript: { schema: { type: string } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/widget/stats:
+    get:
+      tags: [widgets]
+      operationId: widgetStats
+      summary: View counts for a widget key, by UTC day and visitor country (aggregate only)
+      description: Needs the widget key AND its stats token. No IPs, pages or visitor ids are stored.
+      security: [{ apiKeyHeader: [] }]
+      parameters:
+        - { name: X-Widget-Stats-Token, in: header, required: true, schema: { type: string, pattern: "^wst_[A-Za-z0-9_-]{20,64}$" } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 400, default: 30 } }
+      responses:
+        "200": { description: Counts., content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ------------------------------------------------------------------ discovery
+  /openapi.yaml:
+    get:
+      tags: [account]
+      operationId: openapiYaml
+      summary: This document
+      security: [{}]
+      responses:
+        "200": { description: YAML., content: { application/yaml: { schema: { type: string } } } }
+  /docs:
+    get:
+      tags: [account]
+      operationId: docsPage
+      summary: The developer pages (redirects to the website)
+      security: [{}]
+      responses:
+        "302": { description: The website's developer pages. }
+
+components:
+  securitySchemes:
+    bearerKey:
+      type: http
+      scheme: bearer
+      description: "API key from POST /v1/keys, sent as `Authorization: Bearer <key>`. SDK env var: CLOCKCITE_API_KEY."
+    apiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: The same key in a header instead of Authorization.
+  parameters:
+    country: { name: country, in: query, required: true, description: "ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.", schema: { type: string, examples: [PL, Poland] } }
+    subdiv: { name: subdiv, in: query, description: "Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.", schema: { type: string, examples: [US-CA] } }
+    lang: { name: lang, in: query, description: "Language for holiday names (falls back to the local name, then English; `name_lang` says which).", schema: { type: string, default: en } }
+    category: { name: category, in: query, description: "Comma-separated: public, government, unofficial, half_day, optional, bank, school, religious groups. Default `public` (the days people have off); `all` returns every category.", schema: { type: string, default: public } }
+    categories: { name: categories, in: query, description: Comma list of holiday categories that make a non-working day., schema: { type: string, default: public } }
+  headers:
+    X-Cost-Units: { description: Units this call cost., schema: { type: integer } }
+    Retry-After: { description: Seconds to wait., schema: { type: integer } }
+    RateLimit-Limit: { description: Burst size of the bucket that served the call., schema: { type: integer } }
+    RateLimit-Remaining: { description: Whole units left in the bucket., schema: { type: integer } }
+    RateLimit-Reset: { description: Seconds until the bucket is full again., schema: { type: integer } }
+  schemas:
+    Offset: { type: string, pattern: "^[+-]\\d{2}:\\d{2}$", examples: ["+05:30"] }
+    Resolution:
+      type: string
+      enum: [unique, ambiguous-earlier-chosen, nonexistent-shifted-forward]
+      description: How a wall time was read. ambiguous = clocks fell back, earlier instant used; nonexistent = clocks skipped it, shifted past the gap.
+    Warnings:
+      type: array
+      items: { type: string }
+      description: Present when a zone name is ambiguous or the reading matters. Read them before quoting an answer.
+    ZonedTime:
+      type: object
+      required: [timezone, iso, date, time, utc_offset, dst, abbreviation, unix_s, unix_ms]
+      properties:
+        timezone: { type: string }
+        place: { type: string, description: "The place your words were read as, spelled out. Show it, so a wrong guess is easy to spot.", examples: ["London, United Kingdom"] }
+        input_name: { type: string, description: "The name you sent, when it was not the IANA id." }
+        did_you_mean:
+          type: array
+          description: Other places with the same name. Send `query` to choose one.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              region: { type: [string, "null"] }
+              country: { type: [string, "null"] }
+              timezone: { type: string }
+              query: { type: string, examples: ["London, Ontario, Canada"] }
+        iso: { type: string, examples: ["2026-10-14T14:00:00+02:00"] }
+        date: { type: string, format: date }
+        time: { type: string, examples: ["14:00:00"] }
+        utc_offset: { $ref: "#/components/schemas/Offset" }
+        dst: { type: boolean }
+        abbreviation: { type: string }
+        day_of_week: { type: string }
+        day_of_year: { type: integer }
+        iso_week: { type: string, examples: ["2026-W42"] }
+        unix_s: { type: integer }
+        unix_ms: { type: integer }
+    ConvertedTime:
+      allOf:
+        - $ref: "#/components/schemas/ZonedTime"
+        - type: object
+          properties:
+            offset_from_source: { $ref: "#/components/schemas/Offset" }
+            hours_from_source: { type: number, examples: [4] }
+            difference: { type: string, examples: ["4 hours ahead of New York"] }
+            holds_from: { type: [string, "null"], description: "The difference has been this since (UTC)." }
+            holds_until: { type: [string, "null"], description: "A clock change on either side alters the difference at this moment (UTC)." }
+    View:
+      type: object
+      description: A page that shows this answer, to open in a browser. On free answers always; on paid plans when you send `view=1`.
+      required: [url]
+      properties:
+        url: { type: string, format: uri }
+        open: { type: boolean }
+        places_shown: { type: integer }
+        note: { type: string }
+    Instant:
+      type: object
+      required: [utc, local]
+      properties: { utc: { type: string }, local: { type: string } }
+    NullableInstant:
+      oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Instant" }]
+    Holiday:
+      type: object
+      required: [country, date, name, name_lang, names, category, estimated]
+      properties:
+        country: { type: string, examples: [PL] }
+        date: { type: string, format: date }
+        name: { type: string, description: "In `lang` when available, else the local name, else English" }
+        name_lang: { type: string }
+        names: { type: object, additionalProperties: { type: string } }
+        category: { type: string, examples: [public] }
+        estimated: { type: boolean, description: true = a lunar-calendar date that may shift by a day. }
+        source: { type: string, enum: [registry, python-holidays], description: "registry = the government's own published list; python-holidays = an independent dataset, used where the registry has no fact yet." }
+        source_url: { type: string, format: uri, description: The official page or document the date comes from. }
+        verdict: { type: string, description: "How a python-holidays date compares with the official list, e.g. uncovered (no official list held for that year), official_undated (the official list names the holiday without a date), observed_shift." }
+        observed_on: { type: string, format: date, description: "This row is the holiday's own date; people have this other date off." }
+        observed_for: { type: string, format: date, description: "This row is a day off standing in for the holiday on this other date." }
+        regional: { type: boolean }
+        renamed: { type: boolean }
+        days_until: { type: integer }
+    Subdivision:
+      type: [object, "null"]
+      properties:
+        code: { type: [string, "null"] }
+        key: { type: string }
+        name: { type: string }
+        name_lang: { type: string }
+    HolidayMeta:
+      type: object
+      properties:
+        source: { type: string }
+        default_language: { type: string }
+        categories: { type: array, items: { type: string } }
+        years_available: { type: array, items: { type: integer } }
+        notes: { type: array, items: { type: string } }
+    Provenance:
+      type: object
+      required: [engine, computed_at, plan]
+      properties:
+        engine: { type: string }
+        computed_at: { type: string, format: date-time }
+        plan: { type: string, description: "anonymous, free, credits or a plan name" }
+        double_checked: { type: boolean, description: "true when every time in the answer was worked out twice, by two separate calculations, and both agreed." }
+    Metered:
+      type: object
+      description: Fields every metered answer carries.
+      required: [attribution, provenance]
+      properties:
+        attribution: { type: string, description: Show this with the data. }
+        provenance: { $ref: "#/components/schemas/Provenance" }
+        licence: { type: object, description: The plan and the publication-use limit that apply to this answer. }
+        upgrade: { type: object, description: "Only on anonymous answers: how to get a free key." }
+        billing: { type: object, description: "Only on keyed answers: plan, source, free_remaining, credits." }
+        receipt: { type: [object, "null"], description: Ed25519 receipt on prepaid and plan answers. }
+    WorkdayBase:
+      allOf:
+        - $ref: "#/components/schemas/Metered"
+        - type: object
+          required: [country, categories, weekend, flags, warnings]
+          properties:
+            country: { type: string }
+            subdivision: { $ref: "#/components/schemas/Subdivision" }
+            categories: { type: array, items: { type: string } }
+            weekend: { type: object, properties: { days: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }, day_names: { type: array, items: { type: string } }, source: { type: string } } }
+            flags: { type: array, items: { type: string } }
+            warnings: { type: array, items: { type: string } }
+    MeetingTime:
+      description: |
+        ISO 8601 with offset ("2026-03-10T10:00:00-05:00" or "...Z"), a local time ("2026-03-10T10:00") read in the
+        event's timezone, a date ("2026-03-10") for all day, or the object a calendar connector returns
+        ({"dateTime": "...", "timeZone": "..."} as Google Calendar and Microsoft Graph send it; Windows zone names work).
+      oneOf:
+        - type: string
+        - type: object
+          properties:
+            dateTime: { type: string }
+            date: { type: string, format: date }
+            timeZone: { type: string }
+    MeetingAttendee:
+      type: object
+      additionalProperties: false
+      description: Give a timezone, or a city plus country. country is inferred from the timezone when omitted (and the answer says so).
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        timezone: { type: string, examples: [Europe/London] }
+        city: { type: string, examples: [Edinburgh] }
+        country: { type: string, description: "ISO 3166-1 alpha-2 code or the country's name.", examples: [GB, United Kingdom] }
+        region: { type: string, description: "ISO 3166-2 region for regional holidays (GB-SCT, US-CA, AU-NSW) or the bare code with country.", examples: [GB-SCT] }
+        working_hours:
+          type: object
+          additionalProperties: false
+          properties:
+            start: { type: string, pattern: "^([01]\\d|2[0-4]):[0-5]\\d$", default: "09:00" }
+            end: { type: string, pattern: "^([01]\\d|2[0-4]):[0-5]\\d$", default: "17:00" }
+            days: { type: array, items: { type: string, examples: [Mon] }, description: "Working days; default every day that is not the weekend." }
+        weekend: { type: array, items: { type: string }, description: "Override the country's weekend, e.g. [Fri, Sat]." }
+    MeetingFlag:
+      type: string
+      enum: [public_holiday, weekend, outside_working_hours, dst_transition_within_7_days, nonexistent_local_time, ambiguous_local_time, offset_mismatch, date_differs_across_attendees]
+    MeetingsCheck:
+      allOf:
+        - $ref: "#/components/schemas/Metered"
+        - type: object
+          required: [privacy, tzdb, holidays, attendee_profiles, ok, count, summary, events, warnings, billed_units]
+          properties:
+            privacy:
+              type: object
+              properties:
+                stateless: { const: true }
+                stored: { const: false }
+                calendar_urls_fetched: { const: false }
+                note: { type: string }
+            tzdb:
+              type: object
+              required: [version, provider]
+              properties:
+                version: { type: [string, "null"], examples: [2026f] }
+                provider: { type: string, examples: [compiled-tzdb] }
+                payload_sha256: { type: string, description: Checksum of the compiled time zone tables. }
+                note: { type: string }
+                country_map: { type: string }
+            holidays:
+              type: object
+              properties:
+                source: { type: string }
+                years: { type: object }
+                coverage_levels: { type: object, additionalProperties: { type: string } }
+                caveat: { type: string }
+            window: { type: object, properties: { from: { type: string, format: date }, to: { type: string, format: date }, note: { type: string } } }
+            ics:
+              type: object
+              properties:
+                vevents: { type: integer }
+                instances: { type: integer }
+                truncated: { type: boolean }
+                errors: { type: array, items: { type: object, properties: { uid: { type: [string, "null"] }, title: { type: [string, "null"] }, error: { type: string } } } }
+            attendee_profiles:
+              type: array
+              description: One entry per distinct attendee, with what was assumed about them.
+              items:
+                type: object
+                properties:
+                  attendee: { type: string }
+                  timezone: { type: string }
+                  country: { type: [string, "null"] }
+                  country_source: { enum: [given, inferred_from_timezone, null] }
+                  region: { type: [string, "null"] }
+                  holiday_source: { type: [string, "null"] }
+                  holiday_coverage: { enum: [regional, national, none] }
+                  weekend_days: { type: array, items: { type: string } }
+                  weekend_source: { type: string }
+                  working_hours: { type: string, examples: ["09:00-17:00"] }
+                  working_days: { type: array, items: { type: string } }
+                  working_hours_source: { type: string }
+                  notes: { type: array, items: { type: string } }
+            ok: { type: boolean, description: true when no event has a flag or an error. }
+            count: { type: integer }
+            summary:
+              type: object
+              properties:
+                events_checked: { type: integer }
+                events_with_flags: { type: integer }
+                events_with_errors: { type: integer }
+                flag_counts: { type: object, additionalProperties: { type: integer } }
+            events:
+              type: array
+              items:
+                type: object
+                required: [source, index, ok]
+                properties:
+                  source: { enum: [events, ics] }
+                  index: { type: integer }
+                  id: { type: [string, "null"] }
+                  title: { type: [string, "null"] }
+                  recurrence: { type: object, properties: { rule: { type: string }, instance: { type: integer } } }
+                  ok: { type: boolean }
+                  timezone: { type: [string, "null"] }
+                  start: { type: object, description: "{utc, local, input, resolution} or {date, all_day}" }
+                  end: { type: object }
+                  all_day: { type: boolean }
+                  duration_minutes: { type: [integer, "null"] }
+                  flags: { type: array, items: { $ref: "#/components/schemas/MeetingFlag" } }
+                  event_details: { type: object, description: "Details of the event-level flags, keyed by flag." }
+                  attendees:
+                    type: array
+                    items:
+                      type: object
+                      required: [attendee, local_start, local_end, flags, holiday_check]
+                      properties:
+                        attendee: { type: string }
+                        timezone: { type: string }
+                        local_start: { type: string, examples: ["2026-08-03T15:00:00+01:00"] }
+                        local_end: { type: string }
+                        local_day: { type: string }
+                        flags: { type: array, items: { $ref: "#/components/schemas/MeetingFlag" } }
+                        details: { type: object, description: "Details of each flag, keyed by flag." }
+                        holiday_check: { enum: [regional, national, national_archive, none] }
+                        holiday_not_modelled: { type: array, items: { type: string } }
+                  messages: { type: array, items: { type: string }, description: One plain sentence per problem; quote these. }
+                  note: { type: string }
+                  notes: { type: array, items: { type: string } }
+                  error: { type: object, description: "Set when this one event could not be read: {code, message}." }
+            warnings: { type: array, items: { type: string } }
+            billed_units: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [bad_param, unknown_param, rate_limited, unknown_key, not_modelled, year_out_of_range] }
+            message: { type: string }
+            param: { type: string }
+            did_you_mean: { type: string, description: "With `unknown_param`: the parameter to use instead" }
+            accepted: { type: array, items: { type: string }, description: "With `unknown_param`: every parameter this route takes" }
+            scope: { type: string }
+            retry_after_seconds: { type: integer }
+            get_key: { type: string }
+        attribution: { type: string }
+    JsonRpcRequest:
+      type: object
+      required: [jsonrpc, method]
+      properties:
+        jsonrpc: { const: "2.0" }
+        id: { type: [string, integer, "null"] }
+        method: { type: string, examples: [initialize, tools/list, tools/call] }
+        params: { type: object }
+  responses:
+    BadRequest:
+      description: Bad parameter (`error.code` bad_param / bad_date / bad_request, `error.param` names it).
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Unauthorized:
+      description: Unknown or missing key.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: Not allowed (suspended key, widget key outside its scope, publisher licence required).
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Unknown country, region or route, or a year out of range.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotModelled:
+      description: The data does not model that year (never a guess).
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    RateLimited:
+      description: Burst limit or daily allowance reached. Wait `Retry-After` seconds, or send a free key.
+      headers:
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+        RateLimit-Limit: { $ref: "#/components/headers/RateLimit-Limit" }
+        RateLimit-Remaining: { $ref: "#/components/headers/RateLimit-Remaining" }
+        RateLimit-Reset: { $ref: "#/components/headers/RateLimit-Reset" }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+x-excluded-routes:
+  _note: Routes the API host serves that are not part of ClockCite. tools/check_spec.py fails if app.ts gains a route that is in neither the paths above nor this list.
+  "/": API root, a short index of the routes
+  /llms.txt: Short guide for AI assistants, served as plain text
+  /account: Member account page of the website
+  /i: Shared meeting page of the website
+  /privacy: Privacy policy page (linked from info)
+  /v1/admin/usage: Admin only
+  /v1/billing/stripe/portal: Card billing for the website's member accounts; opens when checkout does
+  /v1/billing/stripe/webhook: Stripe calls this one
+  /v1/invite/read: The website's meeting checker, with its own daily allowance; apps use /v1/meetings/check
+  /v1/site/check: The website's second calculation
+  /v1/site/event: The website's page counts
+  /v1/site/feedback: The website's "Wrong answer? Tell us" button
+  /widget/night.js: Day and night colours for pages that carry a widget
+  /v1/day/{date}: On-this-day history, a separate product
+  /v1/today: On-this-day history, a separate product
+  /v1/event/{id}: On-this-day history, a separate product
+  /v1/search: On-this-day history, a separate product
+  /v1/random: On-this-day history, a separate product
+  /v1/meta: On-this-day history metadata
+  /v1/greeting: Daily greeting widget of the history product
+  /v1/app/session: Sessions of a separate Android app
+  /v1/app/greeting/ai: A separate Android app
+  /v1/born: History almanac
+  /v1/almanac: History almanac
+  /v1/anniversaries: History anniversaries planner
+  /v1/learn/daily: History learning feature
+  /v1/game/daily: History game
+  /v1/game/check: History game
+  /v1/game/answer: History game
+  /v1/publisher/feed: History feed for publishers
+  /v1/corrections: History corrections inbox
+  /v1/namedays/match: Name days for a list of people (POST); may join later
+  /v1/products: Packs and plans, sold by card through Stripe; opens when checkout does
+  /v1/packs: Old name of /v1/products
+  /v1/keys/claim: Retired route of a separate product
+  /v1/keys/me/declare: Audience declaration for history publishers
+  /v1/admin/publishers: Admin only
+  /v1/admin/abuse: Admin only
+  /v1/admin/unsuspend: Admin only
+  /widget/today.js: On-this-day widget
+  /widget/demo.html: On-this-day widget demo page

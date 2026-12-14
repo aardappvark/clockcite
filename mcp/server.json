@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.aardappvark/clockcite",
+  "title": "ClockCite",
+  "description": "Time zones, public holidays, working days and sun times, with sources.",
+  "version": "0.1.0",
+  "websiteUrl": "https://undersigned.provenby.dev/clockcite",
+  "repository": { "url": "https://github.com/aardappvark/clockcite", "source": "github" },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://undersigned.provenby.dev/clockcite/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your ClockCite API key as a Bearer token (free key: POST https://undersigned.provenby.dev/clockcite/api/v1/keys). Clients that support MCP OAuth can sign in instead and leave this empty.",
+          "value": "Bearer {api_key}",
+          "isRequired": false,
+          "isSecret": true,
+          "variables": {
+            "api_key": { "description": "ClockCite API key", "isRequired": true, "isSecret": true }
+          }
+        }
+      ]
+    }
+  ]
+}

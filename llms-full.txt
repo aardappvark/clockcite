@@ -1,0 +1,1847 @@
+# ClockCite: full documentation for AI coding agents
+
+> Time zones, dates, public holidays and working days for AI agents and developers, every answer with its source. REST API and MCP server. Base URL `https://undersigned.provenby.dev/clockcite/api`. No key needed for the first 100 units a day per IP
+> address; a free key gives 5,000 units a month.
+
+This file is plain markdown written for coding agents. Every example below is copy-paste ready, and the example answers
+come from the real API code. The machine-readable OpenAPI 3.1 spec is `openapi/clockcite.openapi.yaml` in
+https://github.com/aardappvark/clockcite.
+
+## When to use ClockCite
+
+Use it instead of guessing whenever correctness depends on rules that change by law:
+
+- the UTC offset of a zone on a particular date (countries change DST rules, sometimes with weeks of notice);
+- whether a local time exists or happens twice on a DST night;
+- converting a meeting time between zones, including zones given as names ("Pacific Time (Canada)", "Vancouver");
+- public holidays of a country or a region (US-CA, GB-SCT, DE-BY ...), including lunar holidays that move;
+- whether a date is a working day, how many working days are between two dates, the date N working days later
+  (weekends differ: Friday-Saturday in Saudi Arabia, Friday in Iran);
+- sunrise, sunset, twilight, moon phase, equinoxes, eclipses for a place;
+- checking meetings an assistant read from a user's calendar (Google Calendar, Outlook, Calendly connectors) before it
+  proposes, books or confirms them: holidays, weekends, working hours and clock changes for every attendee
+  (`POST /v1/meetings/check`, MCP tool `check_meetings`).
+
+You do not need it for "what time is it now in UTC" (use the host clock).
+
+### When to call each MCP tool
+
+| Tool | Useful for |
+|---|---|
+| `time_convert` | meeting times, deadlines and launch times across zones |
+| `time_from_text` | a time in a message, email or invite |
+| `time_now` | the current time somewhere; whether a place is in business hours now |
+| `timezone_info` | UTC offsets, DST status, the next clock change |
+| `resolve_timezone` | turning a place name or loose zone name into an exact IANA zone |
+| `date_math` | dates N days, weeks or months away, across DST changes or month ends |
+| `duration_between` | how long between two times, in different zones or across a clock change |
+| `public_holidays` | whether a date is a public holiday; a country's holidays for a year |
+| `upcoming_public_holidays` | scheduling with someone in another country |
+| `is_working_day` | deliveries, deadlines and meetings that need a business day |
+| `working_days_between` | SLAs, notice periods, delivery estimates |
+| `add_working_days` | payment terms and notice periods counted in business days |
+| `check_meetings` | proposing or checking meetings with attendees in several zones or countries |
+| `convert_units` | recipes, shipping weights, fuel economy, engineering and trade quantities across US, UK and metric units |
+
+## Authentication and limits
+
+| Tier | How | Allowance |
+|---|---|---|
+| Anonymous | no header | 100 units a day per IP address; 2 requests/s, burst 5 |
+| Free key | `Authorization: Bearer <key>` or `X-API-Key: <key>` | 5,000 units a month; 10 requests/s, burst 30 |
+
+- Most calls cost 1 unit. `X-Cost-Units` on every metered answer says what the call cost. Free (unmetered):
+  `/v1/time/zones`, `/v1/time/resolve`, `/v1/keys/me`.
+- Get a free key (no account, no email):
+
+```bash
+curl -X POST https://undersigned.provenby.dev/clockcite/api/v1/keys -H "content-type: application/json" -d '{"use_case":"ai_agent"}'
+```
+
+  The answer has `api_key`, shown once. Store it as the environment variable `CLOCKCITE_API_KEY`. Never commit it, never
+  put it in a URL or a query string, never ship it in browser JavaScript.
+- `use_case` is one of `app`, `publication`, `internal`, `ai_agent`. A publication with 100,000 or more monthly unique
+  users needs a Publisher Licence (`declared_muu`).
+
+## Rules for code you generate
+
+1. Read the key from `CLOCKCITE_API_KEY` and send it only in the `Authorization` header. If it is unset, call without a key.
+2. On HTTP 429: if `error.scope` is `"daily"`, stop and tell the user to set `CLOCKCITE_API_KEY`; do not retry. Otherwise wait
+   `Retry-After` seconds and retry at most twice.
+3. Treat any non-2xx as an error with a JSON body `{"error": {"code": "...", "message": "..."}}`. Show `message`.
+4. Show the `attribution` string wherever you show the data (a footer or tooltip is enough).
+5. Wall times are `YYYY-MM-DD HH:MM[:SS]` or `YYYY-MM-DDTHH:MM[:SS]` with **no offset**, read in the zone you name.
+   Send dates as `YYYY-MM-DD` strings; do not build them from a local `Date` object (that silently uses the machine's
+   zone).
+6. Before quoting a time answer, check `resolution` and `warnings` (see "Time semantics").
+7. Prefer the ISO 3166-1 alpha-2 country code (`GB`) and ISO 3166-2 region codes (`US-CA`). Country names work too
+   (`United Kingdom`, `Türkiye`); the answer gives the code.
+
+## Time semantics
+
+- `resolution` on conversions and math:
+  - `unique`: the wall time happens exactly once;
+  - `ambiguous-earlier-chosen`: clocks fell back, the time happened twice, the earlier instant was used;
+  - `nonexistent-shifted-forward`: clocks sprang forward, the time never happened, it was moved past the gap.
+- Zone names: IANA ids (`Europe/Warsaw`), cities (`Vancouver`) or natural names (`Pacific Time`, `EST`,
+  `Pacific Time (Canada)`). Aliases are checked before IANA's legacy ids, so `EST` means US Eastern, not the fixed
+  `EST` zone. When a name could mean several zones the answer adds `warnings` with the alternative answers, and
+  `/v1/time/resolve` returns `alternatives`.
+- `abbreviation` is a real abbreviation only when the locale data has one; otherwise it is `GMT+n`. It never claims
+  daylight time that is not in effect.
+- `next_transition` (on `/v1/time/zone`) gives the next offset change to the minute, or `null` if the zone has none.
+- Calendar parts in `/v1/time/math` (years, months, weeks, days) act on the wall clock and months clamp
+  (31 January + 1 month = 28 February 2026); hours, minutes and seconds act on elapsed time.
+
+## Holiday semantics
+
+- Coverage 2024-2035. Outside it: 404 `year_out_of_range`. The working-day routes also use a national archive from 1920;
+  a year the data does not model is 422 `not_modelled`, never a guess.
+- `name` is in `lang` when available, else the local name, else English; `name_lang` says which; `names` has all.
+- `estimated: true` marks a lunar-calendar date (Eid, Ramadan holidays) that can move by a day with moon sighting.
+- `category` filters: `public`, `bank`, `government`, `half_day`, `optional`, `school`, `unofficial`, `religious groups`.
+  The default is `public`, the days people have off; `category=all` returns every category. `other_categories` names
+  the lists a country has beyond public holidays.
+- `days_off` is the number to quote for "how many public holidays": it counts each holiday once. `count` is the number
+  of rows. A holiday that falls on a weekend can have two: its own date (`observed_on` says which day people have off)
+  and the day off (`observed_for` says which holiday it stands in for).
+- A region's list is national minus exclusions plus regional rows; `regional: true` marks rows only that region has,
+  `renamed: true` a regional name for a national date.
+- `source` on each row: `registry` is the government's own published list, usually with a `source_url` to show;
+  `python-holidays` (MIT) is an independent dataset, used where the registry has no fact yet. `verdict` says how such a
+  date compares with the official list.
+
+## Meeting check semantics
+
+`POST /v1/meetings/check` (MCP: `check_meetings`) verifies events an assistant already has. ClockCite never connects to a
+calendar: the assistant's own connector reads the events, ClockCite checks them, and nothing is kept.
+
+- **Stateless.** Events are processed in memory for the request only. They are not stored, request bodies are not
+  logged, and calendar URLs are never fetched: send the iCalendar text itself (`ics`), never a link. Every answer
+  repeats this in `privacy`.
+- **Input.** `events[]` with `start`/`end` as ISO 8601 with an offset, a local time plus the event `timezone`, a date
+  for all day, or the `{dateTime, timeZone}` object Google Calendar and Microsoft Graph return (Windows zone names such
+  as "Eastern Standard Time" work). `attendees[]` (per event, or top level for all events) each give a `timezone`, or a
+  `city` plus `country`, and optionally `region` (US-CA, GB-SCT, AU-NSW), `working_hours` (default 09:00-17:00 on the
+  country's working days) and `weekend`.
+- **Flags per attendee:** `public_holiday` (name, region, source), `weekend` (the country's own weekend: Fri-Sat in
+  Saudi Arabia), `outside_working_hours`, `dst_transition_within_7_days` (date, offsets before and after, minutes, days
+  before or after the meeting). **Per event:** `nonexistent_local_time` and `ambiguous_local_time` (a local time on a
+  clock-change night; the earlier instant, or the time after the gap, is used and named), `offset_mismatch` (the offset
+  in the invite disagrees with the tz database for the event's zone at that instant; the instant as written is used and
+  both readings are returned) and `date_differs_across_attendees`.
+- **How sure.** `tzdb.version` is the tz database release the server used (null if the runtime hides it). Each attendee
+  entry has `holiday_check`: `regional`, `national` (regional holidays not checked: pass `region`), `national_archive`
+  or `none`; `attendee_profiles` says whether the country was given or inferred from the zone. `holidays.caveat` says how
+  far the holiday dates have been checked: pass it on when it matters.
+- **Quote `messages`.** One plain sentence per problem, ready to pass on to the user.
+- **iCalendar.** VEVENT with DTSTART/DTEND/DURATION (UTC, TZID or floating with a top-level `timezone`), RRULE (DAILY,
+  WEEKLY, MONTHLY, YEARLY with INTERVAL, COUNT, UNTIL, BYDAY incl. ordinals like 2TU, BYMONTHDAY, BYMONTH), EXDATE,
+  RDATE, RECURRENCE-ID, STATUS:CANCELLED. Series expand on the wall clock of their own zone (a 10:00 New York weekly
+  meeting stays at 10:00 New York across the clock change, so it moves for London) inside `window` (default today + 90
+  days, at most 366). Unsupported RRULE parts (BYSETPOS, BYHOUR...) are listed in `ics.errors`, never guessed.
+- **Limits and cost.** At most 500 events after expansion and 5,000 event x attendee checks per call. 1 unit per
+  started 10 of (events + VEVENTs), at most 50; a recurring VEVENT counts once. `detail: "compact"` (the MCP default)
+  keeps flags and messages and drops the structured details.
+
+## Copy-paste examples
+
+### curl (no key)
+
+```bash
+curl "https://undersigned.provenby.dev/clockcite/api/v1/time/convert?datetime=2026-03-08%2002:30&from=America/New_York&to=UTC,Asia/Tokyo"
+```
+
+`answer` is: `2026-03-08 02:30 is skipped in America/New_York (clocks go forward over it), so it is read as 2026-03-08T03:30 there = Sunday 2026-03-08 07:30 (UTC+00:00) UTC; Sunday 2026-03-08 16:30 (UTC+09:00) Asia/Tokyo`, with `"resolution": "nonexistent-shifted-forward"` because 02:30 did not exist in New York
+that night (clocks jumped from 02:00 to 03:00).
+
+### JavaScript with plain fetch (no SDK, works in Node 18+, Deno, Bun, Workers)
+
+```js
+const BASE = "https://undersigned.provenby.dev/clockcite/api";
+async function clockcite(path, params = {}) {
+  const url = new URL(BASE + path);
+  for (const [k, v] of Object.entries(params)) if (v != null) url.searchParams.set(k, Array.isArray(v) ? v.join(",") : String(v));
+  const headers = { accept: "application/json" };
+  const key = globalThis.process?.env?.CLOCKCITE_API_KEY;
+  if (key) headers.authorization = `Bearer ${key}`;
+  const res = await fetch(url, { headers });
+  const body = await res.json();
+  if (!res.ok) throw new Error(`${res.status} ${body.error?.code}: ${body.error?.message}`);
+  return body;
+}
+
+const r = await clockcite("/v1/workdays/add", { date: "2026-12-23", days: 3, country: "PL" });
+console.log(r.result); // "2026-12-30": skips Christmas Eve, Christmas Day and the weekend
+```
+
+### TypeScript SDK
+
+```ts
+// npm install clockcite
+import { ClockCite } from "clockcite";
+const cc = new ClockCite(); // uses CLOCKCITE_API_KEY if set, else the anonymous tier
+const up = await cc.holidays.upcoming("GB", { days: 60, subdiv: "GB-SCT" });
+for (const h of up.holidays) console.log(h.date, h.name, h.estimated ? "(may move a day)" : "");
+```
+
+### Python (standard library only)
+
+```python
+import json, os, urllib.parse, urllib.request
+
+def clockcite(path, **params):
+    url = "https://undersigned.provenby.dev/clockcite/api" + path + "?" + urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+    headers = {"Accept": "application/json"}
+    if os.environ.get("CLOCKCITE_API_KEY"):
+        headers["Authorization"] = "Bearer " + os.environ["CLOCKCITE_API_KEY"]
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as r:
+        return json.load(r)
+
+print(clockcite("/v1/time/zone", timezone="Europe/London")["next_transition"])
+```
+
+### Python SDK
+
+```python
+# pip install clockcite
+from clockcite import ClockCite
+cc = ClockCite()
+print(cc.workdays.between("2026-12-01", "2027-01-01", "PL")["working_days"])
+```
+
+## Route reference
+
+### GET /v1/time/now
+
+Current time in one or more zones.
+
+Parameters:
+
+- `timezones`, optional, string, default `UTC`: Comma-separated zones, 1 to 20. IANA ids, cities or natural names. Default UTC.
+
+SDK: `cc.time.now(["UTC", "Europe/Warsaw"])` (TypeScript) · `cc.time.now(["UTC", "Europe/Warsaw"])` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/now?timezones=UTC,Europe/Warsaw"`
+
+Answer (`/v1/time/now?timezones=UTC,Europe/Warsaw`, trimmed; real output of the API code):
+
+```json
+{
+  "zones": [
+    {
+      "timezone": "UTC",
+      "iso": "2026-10-14T12:00:00+00:00",
+      "date": "2026-10-14",
+      "time": "12:00:00",
+      "utc_offset": "+00:00",
+      "dst": false,
+      "abbreviation": "UTC",
+      "day_of_week": "Wednesday",
+      "day_of_year": 287,
+      "iso_week": "2026-W42",
+      "unix_s": 1791979200,
+      "unix_ms": 1791979200000
+    },
+    {
+      "timezone": "Europe/Warsaw",
+      "iso": "2026-10-14T14:00:00+02:00",
+      "date": "2026-10-14",
+      "time": "14:00:00",
+      "utc_offset": "+02:00",
+      "dst": true,
+      "abbreviation": "GMT+2",
+      "day_of_week": "Wednesday",
+      "day_of_year": 287,
+      "iso_week": "2026-W42",
+      "unix_s": 1791979200,
+      "unix_ms": 1791979200000
+    }
+  ]
+}
+```
+
+### GET /v1/time/convert
+
+Convert a wall-clock time from one zone to others (DST-aware).
+
+Parameters:
+
+- `datetime`, required, string: Wall time in `from`: YYYY-MM-DD HH:MM[:SS]
+- `from`, required, string: Source zone
+- `to`, required, string: Target zones, comma-separated, 1 to 20
+
+SDK: `cc.time.convert("2026-03-08 02:30", "America/New_York", ["UTC", "Asia/Tokyo"])` (TypeScript) · `cc.time.convert("2026-03-08 02:30", "America/New_York", ["UTC", "Asia/Tokyo"])` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/convert?datetime=2026-03-08%2002%3A30&from=America%2FNew_York&to=UTC,Asia%2FTokyo"`
+
+Answer (`/v1/time/convert?datetime=2026-03-08 02:30&from=America/New_York&to=UTC,Asia/Tokyo`, trimmed; real output of the API code):
+
+```json
+{
+  "resolution": "nonexistent-shifted-forward",
+  "answer": "2026-03-08 02:30 is skipped in America/New_York (clocks go forward over it), so it is read as 2026-03-08T03:30 there = Sunday 2026-03-08 07:30 (UTC+00:00) UTC; Sunday 2026-03-08 16:30 (UTC+09:00) Asia/Tokyo",
+  "from": {
+    "timezone": "America/New_York",
+    "iso": "2026-03-08T03:30:00-04:00",
+    "date": "2026-03-08",
+    "time": "03:30:00",
+    "utc_offset": "-04:00",
+    "dst": true,
+    "abbreviation": "EDT",
+    "day_of_week": "Sunday",
+    "day_of_year": 67,
+    "iso_week": "2026-W10",
+    "unix_s": 1772955000,
+    "unix_ms": 1772955000000
+  },
+  "to": [
+    {
+      "timezone": "UTC",
+      "iso": "2026-03-08T07:30:00+00:00",
+      "date": "2026-03-08",
+      "time": "07:30:00",
+      "utc_offset": "+00:00",
+      "dst": false,
+      "abbreviation": "UTC",
+      "day_of_week": "Sunday",
+      "day_of_year": 67,
+      "iso_week": "2026-W10",
+      "unix_s": 1772955000,
+      "unix_ms": 1772955000000,
+      "offset_from_source": "+04:00",
+      "hours_from_source": 4,
+      "difference": "4 hours ahead of New York",
+      "holds_from": "2026-03-08T07:00:00Z",
+      "holds_until": "2026-11-01T06:00:00Z"
+    },
+    {
+      "timezone": "Asia/Tokyo",
+      "iso": "2026-03-08T16:30:00+09:00",
+      "date": "2026-03-08",
+      "time": "16:30:00",
+      "utc_offset": "+09:00",
+      "dst": false,
+      "abbreviation": "GMT+9",
+      "day_of_week": "Sunday",
+      "day_of_year": 67,
+      "iso_week": "2026-W10",
+      "unix_s": 1772955000,
+      "unix_ms": 1772955000000,
+      "offset_from_source": "+13:00",
+      "hours_from_source": 13,
+      "difference": "13 hours ahead of New York",
+      "holds_from": "2026-03-08T07:00:00Z",
+      "holds_until": "2026-11-01T06:00:00Z"
+    }
+  ]
+}
+```
+
+### GET /v1/time/zone
+
+Offset, DST state and the next transition of a zone.
+
+Parameters:
+
+- `timezone`, required, string
+- `datetime`, optional, string: Evaluate as of this wall time in the zone (default now)
+
+SDK: `cc.time.zone("Europe/London")` (TypeScript) · `cc.time.zone("Europe/London")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/zone?timezone=Europe%2FLondon"`
+
+Answer (`/v1/time/zone?timezone=Europe/London`, trimmed; real output of the API code):
+
+```json
+{
+  "timezone": "Europe/London",
+  "as_of": "2026-10-14T13:00:00+01:00",
+  "utc_offset": "+01:00",
+  "standard_offset": "+00:00",
+  "dst_active": true,
+  "abbreviation": "GMT+1",
+  "next_transition": {
+    "at_utc": "2026-10-25T01:00:00Z",
+    "offset_before": "+01:00",
+    "offset_after": "+00:00"
+  },
+  "clock_changes_this_year": [
+    {
+      "date": "2026-03-29",
+      "change": "forward",
+      "local_before": "2026-03-29T01:00",
+      "local_after": "2026-03-29T02:00",
+      "offset_before": "+00:00",
+      "offset_after": "+01:00",
+      "at_utc": "2026-03-29T01:00:00Z"
+    },
+    {
+      "date": "2026-10-25",
+      "change": "back",
+      "local_before": "2026-10-25T02:00",
+      "local_after": "2026-10-25T01:00",
+      "offset_before": "+01:00",
+      "offset_after": "+00:00",
+      "at_utc": "2026-10-25T01:00:00Z"
+    }
+  ]
+}
+```
+
+### GET /v1/time/math
+
+Add or subtract a duration. Calendar parts act on the wall clock (months clamp); hours and smaller on elapsed time.
+
+Parameters:
+
+- `datetime`, required, string
+- `timezone`, optional, string, default `UTC`
+- `years`, optional, integer
+- `months`, optional, integer
+- `weeks`, optional, integer
+- `days`, optional, integer
+- `hours`, optional, integer
+- `minutes`, optional, integer
+- `seconds`, optional, integer
+
+SDK: `cc.time.math("2026-01-31T10:00", { timezone: "Europe/Warsaw", months: 1 })` (TypeScript) · `cc.time.math("2026-01-31T10:00", "Europe/Warsaw", months=1)` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/math?datetime=2026-01-31T10%3A00&timezone=Europe%2FWarsaw&months=1"`
+
+Answer (`/v1/time/math?datetime=2026-01-31T10:00&timezone=Europe/Warsaw&months=1`, trimmed; real output of the API code):
+
+```json
+{
+  "resolution": "unique",
+  "result": {
+    "timezone": "Europe/Warsaw",
+    "iso": "2026-02-28T10:00:00+01:00",
+    "date": "2026-02-28",
+    "time": "10:00:00",
+    "utc_offset": "+01:00",
+    "dst": false,
+    "abbreviation": "GMT+1",
+    "day_of_week": "Saturday",
+    "day_of_year": 59,
+    "iso_week": "2026-W09",
+    "unix_s": 1772269200,
+    "unix_ms": 1772269200000
+  }
+}
+```
+
+### GET /v1/time/duration
+
+Exact elapsed time between two wall-clock times (DST-correct).
+
+Parameters:
+
+- `start`, required, string
+- `end`, required, string
+- `start_timezone`, optional, string, default `UTC`
+- `end_timezone`, optional, string: Default start_timezone
+
+SDK: `cc.time.duration("2026-03-28T12:00", "2026-03-29T12:00", { startTimezone: "Europe/Warsaw" })` (TypeScript) · `cc.time.duration("2026-03-28T12:00", "2026-03-29T12:00", start_timezone="Europe/Warsaw")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/duration?start=2026-03-28T12%3A00&end=2026-03-29T12%3A00&start_timezone=Europe%2FWarsaw"`
+
+Answer (`/v1/time/duration?start=2026-03-28T12:00&end=2026-03-29T12:00&start_timezone=Europe/Warsaw`, trimmed; real output of the API code):
+
+```json
+{
+  "start_resolution": "unique",
+  "end_resolution": "unique",
+  "total_seconds": 82800,
+  "days": 0,
+  "hours": 23,
+  "minutes": 0,
+  "seconds": 0,
+  "human": "23 hours"
+}
+```
+
+### GET /v1/time/unix
+
+Unix time to zoned time, or a wall time to Unix time.
+
+Give `value` (seconds or milliseconds, auto-detected) or `datetime`, not both.
+
+Parameters:
+
+- `value`, optional, number
+- `datetime`, optional, string
+- `timezone`, optional, string, default `UTC`
+
+SDK: `cc.time.unix({ value: 1767225600, timezone: "Asia/Tokyo" })` (TypeScript) · `cc.time.unix(1767225600, timezone="Asia/Tokyo")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/unix?value=1767225600&timezone=Asia%2FTokyo"`
+
+Answer (`/v1/time/unix?value=1767225600&timezone=Asia/Tokyo`, trimmed; real output of the API code):
+
+```json
+{
+  "note": "interpreted as seconds",
+  "zoned": {
+    "timezone": "Asia/Tokyo",
+    "iso": "2026-01-01T09:00:00+09:00",
+    "date": "2026-01-01",
+    "time": "09:00:00",
+    "utc_offset": "+09:00",
+    "dst": false,
+    "abbreviation": "GMT+9",
+    "day_of_week": "Thursday",
+    "day_of_year": 1,
+    "iso_week": "2026-W01",
+    "unix_s": 1767225600,
+    "unix_ms": 1767225600000
+  }
+}
+```
+
+### GET /v1/time/zones
+
+Search the IANA zone list (free, not metered).
+
+Parameters:
+
+- `query`, optional, string: Substring, case-insensitive
+
+SDK: `cc.time.zones("warsaw")` (TypeScript) · `cc.time.zones("warsaw")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/zones?query=warsaw"`
+
+Answer (`/v1/time/zones?query=warsaw`, trimmed; real output of the API code):
+
+```json
+{
+  "count": 1,
+  "truncated": false,
+  "timezones": ["Europe/Warsaw"]
+}
+```
+
+### GET /v1/time/resolve
+
+Turn a natural zone name into an IANA id, with the alternatives (free, not metered).
+
+"Pacific Time" -> America/Los_Angeles, alternatives America/Vancouver. Check `alternatives` before relying on an answer for a name that several places share.
+
+Parameters:
+
+- `q`, required, string
+
+SDK: `cc.time.resolve("Pacific Time")` (TypeScript) · `cc.time.resolve("Pacific Time")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/time/resolve?q=Pacific%20Time"`
+
+Answer (`/v1/time/resolve?q=Pacific Time`, trimmed; real output of the API code):
+
+```json
+{
+  "input": "Pacific Time",
+  "timezone": "America/Los_Angeles",
+  "alternatives": ["America/Vancouver"],
+  "matched_by": "alias"
+}
+```
+
+### GET /v1/holidays
+
+Public holidays of one country (or region) for a year.
+
+Years 2024-2035. Public holidays only unless you ask for more with `category`. `days_off` is the number of days
+people have off: a holiday that falls on a weekend and is observed on another date has two rows and counts once.
+`estimated` = a lunar-calendar date that may shift by a day with moon sighting.
+
+Parameters:
+
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `year`, optional, integer, 2024..2035: Default the current year (UTC)
+- `lang`, optional, string, default `en`: Language for holiday names (falls back to the local name, then English; `name_lang` says which).
+- `category`, optional, string, default `public`: Comma-separated: public, government, unofficial, half_day, optional, bank, school, religious groups. Default `public` (the days people have off); `all` returns every category.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+
+SDK: `cc.holidays.list("US", { year: 2026, subdiv: "US-CA" })` (TypeScript) · `cc.holidays.list("US", 2026, subdiv="US-CA")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/holidays?country=US&year=2026&subdiv=US-CA"`
+
+Answer (`/v1/holidays?country=US&year=2026&subdiv=US-CA`, trimmed; real output of the API code):
+
+```json
+{
+  "answer": "US-CA 2026: 14 public holidays.",
+  "country": "US",
+  "subdivision": {
+    "code": "US-CA",
+    "key": "CA",
+    "name": "California",
+    "name_lang": "en"
+  },
+  "year": 2026,
+  "lang": "en",
+  "count": 15,
+  "days_off": 14,
+  "other_categories": ["government", "unofficial"],
+  "holidays": [
+    {
+      "country": "US",
+      "date": "2026-01-01",
+      "name": "New Year’s Day",
+      "name_lang": "en",
+      "names": {
+        "en": "New Year’s Day",
+        "th": "วันขึ้นปีใหม่"
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "registry",
+      "source_url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    {
+      "country": "US",
+      "date": "2026-01-19",
+      "name": "Birthday of Martin Luther King, Jr.",
+      "name_lang": "en",
+      "names": {
+        "en": "Birthday of Martin Luther King, Jr.",
+        "th": "วันมาร์ติน ลูเทอร์ คิง จูเนียร์"
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "registry",
+      "source_url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    "..."
+  ],
+  "meta": {
+    "source": "ClockCite registry of official sources; python-holidays 0.83 (MIT licence) where the registry has no fact",
+    "default_language": "en",
+    "categories": ["government", "public", "..."],
+    "years_available": [2024, 2035],
+    "notes": ["observed_on: the holiday's own date is not the day off (it falls on a weekend or another holiday); the day off is that date. observed_for: the holiday this day off stands in for.", "days_off: public holidays counted once each, on the date people have off (a row with observed_on is the holiday's own date and is not counted)", "..."]
+  }
+}
+```
+
+### GET /v1/holidays/regions
+
+A country's regions (states, provinces) that have their own holidays.
+
+Parameters:
+
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `lang`, optional, string, default `en`: Language for holiday names (falls back to the local name, then English; `name_lang` says which).
+
+SDK: `cc.holidays.regions("US")` (TypeScript) · `cc.holidays.regions("US")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/holidays/regions?country=US"`
+
+Answer (`/v1/holidays/regions?country=US`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "US",
+  "lang": "en",
+  "count": 57,
+  "regions": [
+    {
+      "code": "US-AK",
+      "subdiv": "AK",
+      "name": "Alaska",
+      "name_lang": "en",
+      "names": {
+        "vi": "Alaska",
+        "bn": "আলাস্কা",
+        "...": "..."
+      }
+    },
+    {
+      "code": "US-AL",
+      "subdiv": "AL",
+      "name": "Alabama",
+      "name_lang": "en",
+      "names": {
+        "ja": "アラバマ州",
+        "ko": "앨라배마주",
+        "...": "..."
+      }
+    },
+    "..."
+  ],
+  "meta": {
+    "source": "python-holidays 0.83 (MIT licence)",
+    "notes": ["pass subdiv=CODE (US-CA or CA) to /v1/holidays, /v1/holidays/date, /v1/holidays/upcoming or /v1/today", "regions with code null are non-ISO areas; use their `subdiv` key"]
+  }
+}
+```
+
+### GET /v1/holidays/upcoming
+
+Public holidays in the next N days.
+
+Public holidays only unless you ask for more with `category`.
+
+Parameters:
+
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+- `days`, optional, integer, default `28`, 1..120
+- `from`, optional, string: YYYY-MM-DD; default today in `tz`
+- `tz`, optional, string, default `UTC`: IANA zone for "today"
+- `lang`, optional, string, default `en`: Language for holiday names (falls back to the local name, then English; `name_lang` says which).
+- `category`, optional, string, default `public`: Comma-separated: public, government, unofficial, half_day, optional, bank, school, religious groups. Default `public` (the days people have off); `all` returns every category.
+
+SDK: `cc.holidays.upcoming("PL", { days: 60, from: "2026-10-14" })` (TypeScript) · `cc.holidays.upcoming("PL", 60, from_="2026-10-14")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/holidays/upcoming?country=PL&days=60&from=2026-10-14"`
+
+Answer (`/v1/holidays/upcoming?country=PL&days=60&from=2026-10-14`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "PL",
+  "lang": "en",
+  "from": "2026-10-14",
+  "to": "2026-12-12",
+  "days": 60,
+  "count": 2,
+  "holidays": [
+    {
+      "country": "PL",
+      "date": "2026-11-01",
+      "name": "All Saints' Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Uroczystość Wszystkich Świętych",
+        "de": "Allerheiligen",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated",
+      "days_until": 18
+    },
+    {
+      "country": "PL",
+      "date": "2026-11-11",
+      "name": "National Independence Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Narodowe Święto Niepodległości",
+        "de": "Nationalfeiertag der Unabhängigkeit",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated",
+      "days_until": 28
+    }
+  ],
+  "meta": {
+    "source": "ClockCite registry of official sources; python-holidays 0.83 (MIT licence) where the registry has no fact",
+    "notes": [],
+    "years_available": [2024, 2035]
+  }
+}
+```
+
+### GET /v1/holidays/date/{date}
+
+Which countries have a public holiday on a date.
+
+Public holidays only unless you ask for more with `category`.
+
+Parameters:
+
+- `date`, required, string: YYYY-MM-DD, 2024-2035
+- `countries`, optional, string: Comma-separated ISO 3166-1 alpha-2 codes (max 50). Default every country.
+- `lang`, optional, string, default `en`: Language for holiday names (falls back to the local name, then English; `name_lang` says which).
+- `category`, optional, string, default `public`: Comma-separated: public, government, unofficial, half_day, optional, bank, school, religious groups. Default `public` (the days people have off); `all` returns every category.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+
+SDK: `cc.holidays.onDate("2026-12-25", { countries: ["PL", "DE", "US"] })` (TypeScript) · `cc.holidays.on_date("2026-12-25", ["PL", "DE", "US"])` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/holidays/date/2026-12-25?countries=PL,DE,US"`
+
+Answer (`/v1/holidays/date/2026-12-25?countries=PL,DE,US`, trimmed; real output of the API code):
+
+```json
+{
+  "date": "2026-12-25",
+  "year": 2026,
+  "lang": "en",
+  "countries": ["PL", "DE", "..."],
+  "count": 3,
+  "holidays": [
+    {
+      "country": "DE",
+      "date": "2026-12-25",
+      "name": "Christmas Day",
+      "name_lang": "en",
+      "names": {
+        "de": "Erster Weihnachtstag",
+        "en": "Christmas Day",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    },
+    {
+      "country": "PL",
+      "date": "2026-12-25",
+      "name": "Christmas Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Boże Narodzenie (pierwszy dzień)",
+        "de": "Erster Weihnachtstag",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    },
+    "..."
+  ],
+  "meta": {
+    "notes": [],
+    "years_available": [2024, 2035]
+  }
+}
+```
+
+### GET /v1/namedays
+
+Name days of a country, for a day or for a name.
+
+Give `date` (MM-DD) or `name`, not both; neither = today in `tz`. Show `attribution` and `source` (CC BY-SA).
+
+Parameters:
+
+- `country`, required, string
+- `date`, optional, string
+- `name`, optional, string
+- `year`, optional, integer: Leap-year handling
+- `tz`, optional, string
+
+SDK: `cc.namedays.get("CZ", { date: "10-15" })` (TypeScript) · `cc.namedays.get("CZ", date="10-15")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/namedays?country=CZ&date=10-15"`
+
+Answer (`/v1/namedays?country=CZ&date=10-15`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "CZ",
+  "lang": "cs",
+  "date": "10-15",
+  "year": 2026,
+  "names": ["Tereza"],
+  "content_licence": "CC BY-SA 4.0",
+  "source": {
+    "title": "Jmeniny v Česku",
+    "url": "https://cs.wikipedia.org/wiki/Jmeniny_v_%C4%8Cesku",
+    "revid": 25286427
+  }
+}
+```
+
+### GET /v1/namedays/countries
+
+The countries with a name-day calendar, and those left out with the reason.
+
+SDK: `cc.namedays.countries()` (TypeScript) · `cc.namedays.countries()` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/namedays/countries"`
+
+Answer (`/v1/namedays/countries`, trimmed; real output of the API code):
+
+```json
+{
+  "build": "2026-10-17T1120Z",
+  "content_licence": "CC BY-SA 4.0",
+  "countries": {
+    "AT": {
+      "lang": "de",
+      "days": 289,
+      "names": 670,
+      "licence": "CC BY-SA 4.0"
+    },
+    "BG": {
+      "lang": "bg",
+      "days": 132,
+      "names": 950,
+      "licence": "CC BY-SA 4.0"
+    },
+    "CY": {
+      "lang": "el",
+      "days": 174,
+      "names": 738,
+      "licence": "CC0 1.0"
+    },
+    "CZ": {
+      "lang": "cs",
+      "days": 360,
+      "names": 531,
+      "licence": "CC BY-SA 4.0"
+    },
+    "DE": {
+      "lang": "de",
+      "days": 289,
+      "names": 670,
+      "licence": "CC BY-SA 4.0"
+    },
+    "FR": {
+      "lang": "fr",
+      "days": 339,
+      "names": 1504,
+      "licence": "CC BY-SA 4.0"
+    },
+    "GR": {
+      "lang": "el",
+      "days": 174,
+      "names": 738,
+      "licence": "CC0 1.0"
+    },
+    "HR": {
+      "lang": "hr",
+      "days": 128,
+      "names": 469,
+      "licence": "CC BY-SA 4.0"
+    },
+    "HU": {
+      "lang": "hu",
+      "days": 365,
+      "names": 1032,
+      "licence": "CC BY-SA 4.0"
+    },
+    "LT": {
+      "lang": "lt",
+      "days": 366,
+      "names": 3157,
+      "licence": "CC BY-SA 4.0"
+    },
+    "LV": {
+      "lang": "lv",
+      "days": 360,
+      "names": 996,
+      "licence": "CC BY-SA 4.0"
+    },
+    "PL": {
+      "lang": "pl",
+      "days": 359,
+      "names": 6332,
+      "licence": "CC BY-SA 4.0"
+    },
+    "RU": {
+      "lang": "ru",
+      "days": 283,
+      "names": 3383,
+      "licence": "CC BY-SA 4.0"
+    },
+    "SI": {
+      "lang": "sl",
+      "days": 325,
+      "names": 411,
+      "licence": "CC BY-SA 4.0"
+    },
+    "SK": {
+      "lang": "sk",
+      "days": 364,
+      "names": 1686,
+      "licence": "CC BY-SA 4.0"
+    },
+    "UA": {
+      "lang": "uk",
+      "days": 294,
+      "names": 2199,
+      "licence": "CC BY-SA 4.0"
+    }
+  },
+  "excluded": {
+    "SE": "Svenska Akademien's name-day list is a licensed work",
+    "FI": "the University of Helsinki almanac office's name-day list is a licensed work",
+    "...": "..."
+  }
+}
+```
+
+### GET /v1/workdays/is
+
+Is this date a working day?.
+
+Weekend from the country's current rule; holidays of category `public` unless `categories` says otherwise. A year the data does not model is 422 `not_modelled`, never a guess.
+
+Parameters:
+
+- `date`, required, string
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+- `categories`, optional, string, default `public`: Comma list of holiday categories that make a non-working day.
+- `lang`, optional, string, default `en`: Language for holiday names (falls back to the local name, then English; `name_lang` says which).
+
+SDK: `cc.workdays.isWorkingDay("2026-11-11", "PL")` (TypeScript) · `cc.workdays.is_working_day("2026-11-11", "PL")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/workdays/is?date=2026-11-11&country=PL"`
+
+Answer (`/v1/workdays/is?date=2026-11-11&country=PL`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "PL",
+  "subdivision": null,
+  "categories": ["public"],
+  "weekend": {
+    "days": [5, 6],
+    "day_names": ["Sat", "Sun"],
+    "source": "corpus (current weekend)"
+  },
+  "date": "2026-11-11",
+  "weekday": "Wed",
+  "is_working_day": false,
+  "reason": "holiday",
+  "is_weekend": false,
+  "is_holiday": true,
+  "holidays": [
+    {
+      "country": "PL",
+      "date": "2026-11-11",
+      "name": "National Independence Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Narodowe Święto Niepodległości",
+        "de": "Nationalfeiertag der Unabhängigkeit",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    }
+  ],
+  "other_holidays": [],
+  "source": "live",
+  "flags": [],
+  "warnings": []
+}
+```
+
+### GET /v1/workdays/between
+
+Count working days between two dates (at most 10 years apart).
+
+Parameters:
+
+- `from`, required, string
+- `to`, required, string
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+- `inclusive`, optional, string, default `start`, one of `start`, `end`, `both`, `none`: start (default: from counted, to not, so adjacent ranges add up), end, both, none
+- `categories`, optional, string, default `public`: Comma list of holiday categories that make a non-working day.
+
+SDK: `cc.workdays.between("2026-12-01", "2027-01-01", "PL")` (TypeScript) · `cc.workdays.between("2026-12-01", "2027-01-01", "PL")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/workdays/between?from=2026-12-01&to=2027-01-01&country=PL"`
+
+Answer (`/v1/workdays/between?from=2026-12-01&to=2027-01-01&country=PL`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "PL",
+  "subdivision": null,
+  "categories": ["public"],
+  "weekend": {
+    "days": [5, 6],
+    "day_names": ["Sat", "Sun"],
+    "source": "corpus (current weekend)"
+  },
+  "from": "2026-12-01",
+  "to": "2027-01-01",
+  "inclusive": "start",
+  "counted_from": "2026-12-01",
+  "counted_to": "2026-12-31",
+  "calendar_days": 31,
+  "working_days": 21,
+  "weekend_days": 8,
+  "holiday_days": 2,
+  "holidays": [
+    {
+      "country": "PL",
+      "date": "2026-12-24",
+      "name": "Christmas Eve",
+      "name_lang": "en",
+      "names": {
+        "pl": "Wigilia Bożego Narodzenia",
+        "de": "Heiligabend",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    },
+    {
+      "country": "PL",
+      "date": "2026-12-25",
+      "name": "Christmas Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Boże Narodzenie (pierwszy dzień)",
+        "de": "Erster Weihnachtstag",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    }
+  ],
+  "flags": [],
+  "warnings": [],
+  "note": "inclusive=start (default) counts from, not to, so adjacent ranges add up; \"end\", \"both\" and \"none\" move the ends."
+}
+```
+
+### GET /v1/workdays/add
+
+Move a date by N working days (the start date is not counted).
+
+Parameters:
+
+- `date`, required, string
+- `days`, required, integer, -3650..3650
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+- `categories`, optional, string, default `public`: Comma list of holiday categories that make a non-working day.
+
+SDK: `cc.workdays.add("2026-12-23", 3, "PL")` (TypeScript) · `cc.workdays.add("2026-12-23", 3, "PL")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/workdays/add?date=2026-12-23&days=3&country=PL"`
+
+Answer (`/v1/workdays/add?date=2026-12-23&days=3&country=PL`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "PL",
+  "subdivision": null,
+  "categories": ["public"],
+  "weekend": {
+    "days": [5, 6],
+    "day_names": ["Sat", "Sun"],
+    "source": "corpus (current weekend)"
+  },
+  "date": "2026-12-23",
+  "date_is_working_day": true,
+  "days": 3,
+  "result": "2026-12-30",
+  "result_weekday": "Wed",
+  "calendar_days_moved": 7,
+  "weekend_days_skipped": 2,
+  "holidays_skipped": [
+    {
+      "country": "PL",
+      "date": "2026-12-24",
+      "name": "Christmas Eve",
+      "name_lang": "en",
+      "names": {
+        "pl": "Wigilia Bożego Narodzenia",
+        "de": "Heiligabend",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    },
+    {
+      "country": "PL",
+      "date": "2026-12-25",
+      "name": "Christmas Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Boże Narodzenie (pierwszy dzień)",
+        "de": "Erster Weihnachtstag",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "python-holidays",
+      "verdict": "official_undated"
+    }
+  ],
+  "flags": [],
+  "warnings": [],
+  "note": "The start date itself is not counted: +1 is the first working day after it, -1 the last one before it."
+}
+```
+
+### GET /v1/workdays/calendar
+
+A year of working days, by month.
+
+Parameters:
+
+- `year`, required, integer
+- `country`, required, string: ISO 3166-1 alpha-2 code (PL), or the country's name (Poland, United Kingdom, Türkiye). The answer gives the code.
+- `subdiv`, optional, string: Region: ISO 3166-2 code (US-CA) or the bare code (CA). List them with /v1/holidays/regions.
+- `categories`, optional, string, default `public`: Comma list of holiday categories that make a non-working day.
+- `detail`, optional, boolean, default `False`: true adds every day: {date, weekday, working, reason}
+
+SDK: `cc.workdays.calendar(2026, "PL")` (TypeScript) · `cc.workdays.calendar(2026, "PL")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/workdays/calendar?year=2026&country=PL"`
+
+Answer (`/v1/workdays/calendar?year=2026&country=PL`, trimmed; real output of the API code):
+
+```json
+{
+  "country": "PL",
+  "subdivision": null,
+  "categories": ["public"],
+  "weekend": {
+    "days": [5, 6],
+    "day_names": ["Sat", "Sun"],
+    "source": "corpus (current weekend)"
+  },
+  "year": 2026,
+  "totals": {
+    "calendar_days": 365,
+    "working_days": 253,
+    "weekend_days": 104,
+    "holiday_days": 8
+  },
+  "months": [
+    {
+      "month": 1,
+      "working_days": 20,
+      "weekend_days": 9,
+      "holiday_days": 2
+    },
+    {
+      "month": 2,
+      "working_days": 20,
+      "weekend_days": 8,
+      "holiday_days": 0
+    },
+    "..."
+  ],
+  "holidays": [
+    {
+      "country": "PL",
+      "date": "2026-01-01",
+      "name": "New Year's Day",
+      "name_lang": "en",
+      "names": {
+        "pl": "Nowy Rok",
+        "de": "Neujahr",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "registry",
+      "source_url": "https://zielonalinia.gov.pl/-/swieta-wolne-od-pracy-w-2026-roku"
+    },
+    {
+      "country": "PL",
+      "date": "2026-01-06",
+      "name": "Epiphany",
+      "name_lang": "en",
+      "names": {
+        "pl": "Święto Trzech Króli",
+        "de": "Heilige Drei Könige",
+        "...": "..."
+      },
+      "category": "public",
+      "estimated": false,
+      "source": "registry",
+      "source_url": "https://zielonalinia.gov.pl/-/swieta-wolne-od-pracy-w-2026-roku"
+    },
+    "..."
+  ],
+  "flags": [],
+  "warnings": [],
+  "note": "holiday_days counts counted holidays that fall on a day that is not already a weekend day."
+}
+```
+
+### POST /v1/meetings/check
+
+Check meetings for holidays, weekends, working hours and clock changes (stateless).
+
+For AI assistants that already read a user's calendar with their own connector (Google Calendar, Outlook,
+Calendly). Pass the events and each attendee's time zone, country and region; get back each attendee's local
+start and end and the problems to warn about. Call it before proposing, booking or confirming any meeting that
+involves more than one time zone or country, or a date near a holiday or clock change.
+
+Stateless: the events are processed in memory for this request only. They are not stored, request bodies are
+not logged, and ClockCite never connects to a calendar or fetches a calendar URL (send the iCalendar text
+itself; a URL in `ics` is refused).
+
+Per attendee flags: `public_holiday` (name and source), `weekend` (the country's own weekend, e.g. Fri-Sat in
+Saudi Arabia), `outside_working_hours` (default 09:00-17:00 on the country's working days),
+`dst_transition_within_7_days` (date and offset change, either side of the meeting). Per event:
+`nonexistent_local_time` and `ambiguous_local_time` (local input on a clock-change day),
+`offset_mismatch` (the offset given disagrees with the tz database for the event's zone at that instant; the
+instant as written is used and both readings are returned) and `date_differs_across_attendees`.
+
+Every answer carries `tzdb.version` (null when the runtime does not expose it), the holiday source and, per
+attendee and event, `holiday_check`: `regional`, `national`, `national_archive` or `none`, so an assistant can
+say how sure it is. Up to 500 events (after expanding `ics`) and 5,000 event x attendee checks per call.
+Recurring `ics` events expand on the wall clock of their DTSTART zone inside `window`; single events are always
+checked. 1 unit per started 10 events (charged at the 50-unit cap, the rest given back).
+
+Example:
+
+```bash
+curl -X POST "https://undersigned.provenby.dev/clockcite/api/v1/meetings/check" -H "content-type: application/json" -d '{"events":[{"id":"q3-review","title":"Q3 review","start":"2026-08-03T10:00:00","end":"2026-08-03T11:00:00","timezone":"America/New_York"}],"attendees":[{"name":"Dana","timezone":"America/New_York","country":"US"},{"name":"Alex","timezone":"Europe/London","region":"GB-SCT"}]}'
+```
+
+Answer (`/v1/meetings/check`, trimmed; real output of the API code):
+
+```json
+{
+  "privacy": {
+    "stateless": true,
+    "stored": false,
+    "calendar_urls_fetched": false,
+    "note": "ClockCite processes these events in memory for this request only. They are not stored, request bodies are not logged, and ClockCite never connects to a calendar or fetches a calendar URL: pass event data or raw iCalendar text."
+  },
+  "tzdb": {
+    "version": "2026f",
+    "provider": "compiled-tzdb",
+    "payload_sha256": "5fca51eebc1667f190e0cfee0635a174ccbb0e8b23ba9721c4851172d89c2cad",
+    "country_map": "IANA zone.tab 2026f"
+  },
+  "holidays": {
+    "source": "ClockCite registry of official sources; python-holidays 0.83 (MIT licence) where the registry has no fact",
+    "years": {
+      "regional_and_national": "2024-2035",
+      "national_archive": "1920-2023"
+    },
+    "coverage_levels": {
+      "regional": "national plus the region's own holidays were checked",
+      "national": "national holidays only; regional ones (e.g. a state or GB-SCT) were not checked",
+      "national_archive": "national public holidays from the archive (dates before 2024)",
+      "none": "no holiday check (no country, no data for it, or a year outside the data)"
+    },
+    "caveat": "Holiday dates are the government's own where the registry has its list, and python-holidays' elsewhere; one-off proclaimed holidays can be missing."
+  },
+  "window": {
+    "from": "2026-10-14",
+    "to": "2027-01-12",
+    "...": "..."
+  },
+  "attendee_profiles": [
+    {
+      "attendee": "Dana",
+      "timezone": "America/New_York",
+      "country": "US",
+      "country_source": "given",
+      "region": null,
+      "holiday_source": "ClockCite registry of official sources; python-holidays 0.83 (MIT licence) where the registry has no fact",
+      "holiday_coverage": "national",
+      "weekend_days": ["Sat", "Sun"],
+      "weekend_source": "US's current weekend (holiday data)",
+      "working_hours": "09:00-17:00",
+      "working_days": ["Mon", "Tue", "..."],
+      "working_hours_source": "default 09:00-17:00 on the country's working days",
+      "notes": ["US has regional holidays; pass region (e.g. US-CA) to check them"]
+    },
+    {
+      "attendee": "Alex",
+      "timezone": "Europe/London",
+      "country": "GB",
+      "country_source": "given",
+      "region": "GB-SCT",
+      "holiday_source": "ClockCite registry of official sources; python-holidays 0.83 (MIT licence) where the registry has no fact",
+      "holiday_coverage": "regional",
+      "weekend_days": ["Sat", "Sun"],
+      "weekend_source": "GB's current weekend (holiday data)",
+      "working_hours": "09:00-17:00",
+      "working_days": ["Mon", "Tue", "..."],
+      "working_hours_source": "default 09:00-17:00 on the country's working days"
+    }
+  ],
+  "ok": false,
+  "count": 1,
+  "summary": {
+    "events_checked": 1,
+    "events_with_flags": 1,
+    "events_with_errors": 0,
+    "flag_counts": {
+      "public_holiday": 1,
+      "weekend": 0,
+      "outside_working_hours": 0,
+      "dst_transition_within_7_days": 0,
+      "nonexistent_local_time": 0,
+      "ambiguous_local_time": 0,
+      "offset_mismatch": 0,
+      "date_differs_across_attendees": 0
+    }
+  },
+  "events": [
+    {
+      "source": "events",
+      "index": 0,
+      "id": "q3-review",
+      "title": "Q3 review",
+      "ok": false,
+      "timezone": "America/New_York",
+      "start": {
+        "utc": "2026-08-03T14:00:00Z",
+        "local": "2026-08-03T10:00:00-04:00",
+        "input": "2026-08-03T10:00:00",
+        "resolution": "unique"
+      },
+      "end": {
+        "utc": "2026-08-03T15:00:00Z",
+        "local": "2026-08-03T11:00:00-04:00",
+        "input": "2026-08-03T11:00:00",
+        "resolution": "unique"
+      },
+      "all_day": false,
+      "duration_minutes": 60,
+      "flags": ["public_holiday"],
+      "event_details": {},
+      "attendees": [
+        {
+          "attendee": "Dana",
+          "timezone": "America/New_York",
+          "local_start": "2026-08-03T10:00:00-04:00",
+          "local_end": "2026-08-03T11:00:00-04:00",
+          "local_day": "Monday",
+          "flags": [],
+          "details": {},
+          "holiday_check": "national"
+        },
+        {
+          "attendee": "Alex",
+          "timezone": "Europe/London",
+          "local_start": "2026-08-03T15:00:00+01:00",
+          "local_end": "2026-08-03T16:00:00+01:00",
+          "local_day": "Monday",
+          "flags": ["public_holiday"],
+          "details": {
+            "public_holiday": [
+              {
+                "date": "2026-08-03",
+                "name": "Summer bank holiday",
+                "country": "GB",
+                "estimated": false
+              }
+            ]
+          },
+          "holiday_check": "regional"
+        }
+      ],
+      "messages": ["Alex (Europe/London): 2026-08-03 is Summer bank holiday."]
+    }
+  ],
+  "warnings": [],
+  "billed_units": 1
+}
+```
+
+### GET /v1/sky
+
+Sunrise, sunset, twilight and moon for a place and local date.
+
+The day is the civil day in `tz`. Polar day/night is a `sun.state`, not an error. Years 1900-2100.
+
+Parameters:
+
+- `lat`, required, number, -90..90
+- `lon`, required, number, -180..180
+- `date`, optional, string: YYYY-MM-DD, default today in tz
+- `tz`, optional, string, default `UTC`
+- `elevation`, optional, number: Metres above sea level
+
+SDK: `cc.sky.day(52.23, 21.01, { date: "2026-06-21", tz: "Europe/Warsaw" })` (TypeScript) · `cc.sky.day(52.23, 21.01, date="2026-06-21", tz="Europe/Warsaw")` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/sky?lat=52.23&lon=21.01&date=2026-06-21&tz=Europe%2FWarsaw"`
+
+Answer (`/v1/sky?lat=52.23&lon=21.01&date=2026-06-21&tz=Europe/Warsaw`, trimmed; real output of the API code):
+
+```json
+{
+  "date": "2026-06-21",
+  "tz": "Europe/Warsaw",
+  "utc_offset_at_noon": "+02:00",
+  "observer": {
+    "lat": 52.23,
+    "lon": 21.01,
+    "elevation_m": 0
+  },
+  "sun": {
+    "state": "normal",
+    "message": null,
+    "sunrise": {
+      "utc": "2026-06-21T02:14:26Z",
+      "local": "2026-06-21T04:14:26+02:00"
+    },
+    "sunset": {
+      "utc": "2026-06-21T19:01:06Z",
+      "local": "2026-06-21T21:01:06+02:00"
+    },
+    "solar_noon": {
+      "utc": "2026-06-21T10:37:46Z",
+      "local": "2026-06-21T12:37:46+02:00"
+    },
+    "solar_noon_altitude_deg": 61.2,
+    "day_length": {
+      "seconds": 60400,
+      "hhmm": "16:46"
+    },
+    "twilight": {
+      "civil": {
+        "begin": {
+          "utc": "2026-06-21T01:24:54Z",
+          "local": "2026-06-21T03:24:54+02:00"
+        },
+        "end": {
+          "utc": "2026-06-21T19:50:38Z",
+          "local": "2026-06-21T21:50:38+02:00"
+        },
+        "note": null
+      },
+      "nautical": {
+        "begin": {
+          "utc": "2026-06-21T00:04:18Z",
+          "local": "2026-06-21T02:04:18+02:00"
+        },
+        "end": {
+          "utc": "2026-06-21T21:11:13Z",
+          "local": "2026-06-21T23:11:13+02:00"
+        },
+        "note": null
+      },
+      "astronomical": {
+        "begin": null,
+        "end": null,
+        "note": "The sun does not get below -18 degrees on this date, so there is no astronomical dawn or dusk (it stays lighter than astronomical twilight all night)."
+      }
+    }
+  },
+  "moon": {
+    "phase": {
+      "angle_deg": 84.1,
+      "name": "First Quarter",
+      "illumination_percent": 45,
+      "waxing": true,
+      "exact_phase_in_window": {
+        "event": "first_quarter",
+        "at": {
+          "utc": "2026-06-21T21:55:58Z",
+          "local": "2026-06-21T23:55:58+02:00"
+        }
+      },
+      "next_new_moon": {
+        "utc": "2026-07-14T09:44:04Z",
+        "local": "2026-07-14T11:44:04+02:00"
+      },
+      "next_full_moon": {
+        "utc": "2026-06-29T23:57:18Z",
+        "local": "2026-06-30T01:57:18+02:00"
+      },
+      "as_of": {
+        "utc": "2026-06-21T10:00:00Z",
+        "local": "2026-06-21T12:00:00+02:00"
+      }
+    },
+    "moonrise": {
+      "utc": "2026-06-21T10:11:24Z",
+      "local": "2026-06-21T12:11:24+02:00"
+    },
+    "moonset": {
+      "utc": "2026-06-20T22:09:43Z",
+      "local": "2026-06-21T00:09:43+02:00"
+    },
+    "note": null
+  },
+  "meta": {
+    "day": "local civil day in tz (midnight to midnight)",
+    "sunrise_sunset": "upper limb of the sun at the horizon, standard refraction",
+    "moon_phase": "angle 0 = new moon, 90 = first quarter, 180 = full, 270 = last quarter, measured at local noon; the phase is named New/First Quarter/Full/Last Quarter only on the local day it is exact",
+    "year_range": [1900, 2100]
+  }
+}
+```
+
+### GET /v1/sky/seasons
+
+Equinoxes and solstices of a year.
+
+Parameters:
+
+- `year`, optional, integer: 1900-2100, default this year
+- `tz`, optional, string, default `UTC`
+
+SDK: `cc.sky.seasons({ year: 2026 })` (TypeScript) · `cc.sky.seasons(2026)` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/sky/seasons?year=2026&tz=UTC"`
+
+Answer (`/v1/sky/seasons?year=2026&tz=UTC`, trimmed; real output of the API code):
+
+```json
+{
+  "year": 2026,
+  "tz": "UTC",
+  "seasons": [
+    {
+      "event": "march_equinox",
+      "utc": "2026-03-20T14:45:36Z",
+      "local": "2026-03-20T14:45:36+00:00",
+      "date_utc": "2026-03-20",
+      "northern_hemisphere_starts": "spring",
+      "southern_hemisphere_starts": "autumn"
+    },
+    {
+      "event": "june_solstice",
+      "utc": "2026-06-21T08:25:00Z",
+      "local": "2026-06-21T08:25:00+00:00",
+      "date_utc": "2026-06-21",
+      "northern_hemisphere_starts": "summer",
+      "southern_hemisphere_starts": "winter"
+    },
+    "..."
+  ],
+  "meta": {
+    "accuracy": "about one minute",
+    "year_range": [1900, 2100]
+  }
+}
+```
+
+### GET /v1/sky/eclipses
+
+Solar and lunar eclipses of a year, with local visibility when lat and lon are given (2 units).
+
+Parameters:
+
+- `year`, optional, integer
+- `lat`, optional, number
+- `lon`, optional, number
+- `tz`, optional, string, default `UTC`
+
+SDK: `cc.sky.eclipses({ year: 2026 })` (TypeScript) · `cc.sky.eclipses(2026)` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/sky/eclipses?year=2026"`
+
+Answer (`/v1/sky/eclipses?year=2026`, trimmed; real output of the API code):
+
+```json
+{
+  "year": 2026,
+  "tz": "UTC",
+  "observer": null,
+  "solar_eclipses": [
+    {
+      "type": "solar",
+      "kind": "annular",
+      "date_utc": "2026-02-17",
+      "peak": {
+        "utc": "2026-02-17T12:11:54Z",
+        "local": "2026-02-17T12:11:54+00:00"
+      },
+      "global_obscuration_percent": 92.7,
+      "greatest_eclipse_point": {
+        "lat": -64.72,
+        "lon": 86.71
+      }
+    },
+    {
+      "type": "solar",
+      "kind": "total",
+      "date_utc": "2026-08-12",
+      "peak": {
+        "utc": "2026-08-12T17:45:47Z",
+        "local": "2026-08-12T17:45:47+00:00"
+      },
+      "global_obscuration_percent": 100,
+      "greatest_eclipse_point": {
+        "lat": 65.22,
+        "lon": -25.25
+      }
+    }
+  ],
+  "lunar_eclipses": [
+    {
+      "type": "lunar",
+      "kind": "total",
+      "date_utc": "2026-03-03",
+      "peak": {
+        "utc": "2026-03-03T11:33:40Z",
+        "local": "2026-03-03T11:33:40+00:00"
+      },
+      "umbral_obscuration_percent": 100,
+      "durations_minutes": {
+        "penumbral": 339,
+        "partial": 208,
+        "total": 59
+      }
+    },
+    {
+      "type": "lunar",
+      "kind": "partial",
+      "date_utc": "2026-08-28",
+      "peak": {
+        "utc": "2026-08-28T04:12:49Z",
+        "local": "2026-08-28T04:12:49+00:00"
+      },
+      "umbral_obscuration_percent": 96.6,
+      "durations_minutes": {
+        "penumbral": 338,
+        "partial": 199,
+        "total": null
+      }
+    }
+  ],
+  "meta": {
+    "note": "Times are the moment of greatest eclipse in UTC (and local time in tz). Local details are given only when lat and lon are passed.",
+    "year_range": [1900, 2100]
+  }
+}
+```
+
+### POST /v1/keys
+
+Create a free API key (5,000 units a month). Shown once; only its hash is stored.
+
+Limited to 3 keys per address and 10 per network a day. `use_case=publication` also needs `declared_muu`.
+With `widget.origins` this makes a WIDGET key: public by design (it sits in page source), valid only for the
+widget routes, only from those origins, with a small allowance; the response then carries a private
+`stats_token` for `GET /v1/widget/stats`.
+
+SDK: `cc.keys.create({ useCase: "ai_agent" })` (TypeScript) · `cc.keys.create("ai_agent")` (Python)
+
+### GET /v1/keys/me
+
+Allowance left, credits and plans for your key (free, not metered).
+
+SDK: `cc.keys.me()` (TypeScript) · `cc.keys.me()` (Python)
+
+Example: `curl "https://undersigned.provenby.dev/clockcite/api/v1/keys/me"`
+
+Answer (`/v1/keys/me`, trimmed; real output of the API code):
+
+```json
+{
+  "exists": true,
+  "created_at": 1791979200000,
+  "use_case": "ai_agent",
+  "declared_muu": null,
+  "declared_mau": null,
+  "suspended": false,
+  "suspend_reason": null,
+  "widget_origins": null,
+  "widget_plan": null,
+  "free_limit_effective": 5000,
+  "free_limit_reduced": false,
+  "publisher": null,
+  "month": "2026-10",
+  "free_limit": 5000,
+  "free_used": 1,
+  "free_remaining": 4999,
+  "credits": 0,
+  "total_purchased": 0,
+  "plans": [],
+  "recent_purchases": []
+}
+```
+
+### GET /v1/units/convert
+
+Convert a measurement, with the exact result and the legal definition behind it.
+
+Parameters:
+
+- `value`, required, string: A number with its unit (5 ft, 6 ft 2 in), a number on its own with `from`, or the whole question (5 lb in kg)
+- `from`, optional, string: The unit, when `value` is only a number
+- `to`, optional, string: One or more units, comma separated. Leave it out when `value` is the whole question
+- `country`, optional, string: The reader's country (ISO 3166-1 alpha-2). It decides how a comma in a number is read (1,000 is one thousand in AU, one in DE) and how unit names are spelled (meter in US, metre elsewhere)
+- `lang`, optional, string: The reader's language (BCP 47, e.g. fr-CA), used the same way as `country`
+- `decimal`, optional, string, one of `comma`, `point`: The mark the reader writes decimals with, said outright; it overrides `country` and `lang`
+
+### GET /v1/units/list
+
+Every unit, with its symbol, names and definition.
+
+Parameters:
+
+- `query`, optional, string: A name or symbol to search for
+
+## MCP server
+
+`https://undersigned.provenby.dev/clockcite/api/mcp` (Streamable HTTP, JSON-RPC 2.0). An assistant can connect, list the tools and
+call them without a key, on the same 100 units a day per IP address as the REST API. A key (`Authorization: Bearer
+<key>` or `X-API-Key`) or an OAuth 2.1 sign-in (dynamic client registration; metadata at
+`/.well-known/oauth-protected-resource`) lifts that. Tool calls cost the units of the matching REST route.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http clockcite https://undersigned.provenby.dev/clockcite/api/mcp --header "Authorization: Bearer $CLOCKCITE_API_KEY"
+```
+
+Cursor (`.cursor/mcp.json`):
+
+```json
+{ "mcpServers": { "clockcite": { "url": "https://undersigned.provenby.dev/clockcite/api/mcp", "headers": { "Authorization": "Bearer ${env:CLOCKCITE_API_KEY}" } } } }
+```
+
+VS Code (`.mcp.json` or `~/.copilot/mcp-config.json`):
+
+```json
+{ "mcpServers": { "clockcite": { "type": "http", "url": "https://undersigned.provenby.dev/clockcite/api/mcp", "headers": { "Authorization": "Bearer ${CLOCKCITE_API_KEY}" } } } }
+```
+
+Tools: time_now, time_convert, time_from_text, timezone_info, resolve_timezone, date_math, duration_between,
+public_holidays, upcoming_public_holidays, is_working_day, add_working_days, working_days_between, check_meetings,
+convert_units.
+
+Answers are short by default. `detail: "full"` on any tool returns every field.
+
+## Embeddable widgets
+
+```html
+<script src="https://undersigned.provenby.dev/clockcite/api/widget/cc.js" async></script>
+<cc-clock zone="Europe/Warsaw"></cc-clock>
+<cc-countdown to="2027-01-01T00:00" zone="Europe/Warsaw"></cc-countdown>
+<cc-holidays country="PL" year="2027" view="list"></cc-holidays>
+<cc-is-holiday country="PL" zone="Europe/Warsaw"></cc-is-holiday>
+<cc-business-days from="2027-01-01" to="2027-01-31" country="PL"></cc-business-days>
+<cc-sun lat="52.23" lon="21.01" zone="Europe/Warsaw"></cc-sun>
+```
+
+Common attributes: `key` (a widget key: origin-locked and public by design; without one the anonymous tier is used),
+`lang`, `theme` (`auto`, `light`, `dark`). No cookies, no storage, no tracking. Make a widget key with
+`POST /v1/keys` and `{"use_case":"app","widget":{"origins":["https://your.site"]}}`. A WordPress plugin wraps these as
+blocks and shortcodes.
+
+## Error codes
+
+| HTTP | `error.code` | Meaning | What to do |
+|---|---|---|---|
+| 400 | `bad_param`, `bad_date`, `bad_request` | A parameter is missing or invalid; `error.param` names it | Fix the call |
+| 401 | `unknown_key`, `key_required` (MCP) | Key not recognised / missing | Check `CLOCKCITE_API_KEY` |
+| 403 | `key_suspended`, `widget_key_scope`, `origin_not_allowed`, `publisher_licence_required` | Not allowed | Read `message` |
+| 404 | `not_found`, `country_not_found`, `year_out_of_range`, `namedays_not_available` | Unknown route, country or year | Check codes and 2024-2035 |
+| 422 | `not_modelled` | The data does not cover that year | Tell the user; do not guess |
+| 429 | `rate_limited` | Burst limit (`scope` anon/key/ip) or daily allowance (`scope: daily`) | Wait `Retry-After`; for daily, use a key |
+
+## Use of this data
+
+ClockCite gives information only, not advice. It can be wrong, incomplete or out of date, because governments change time zones and holidays, sometimes at short notice. Do not rely on ClockCite alone for anything where a mistake could cost money, time or safety: check the official source that each answer links to. To the extent the law allows, we are not liable for any loss or damage from using ClockCite, and you agree to hold us harmless for how you use it. Your rights under the Australian Consumer Law and other laws that cannot be excluded are not affected. If you show answers to other people, give them the same notice and keep the source links.
+API terms: https://undersigned.provenby.dev/clockcite/terms/.
+
+## Licences and attribution
+
+Time zone rules: IANA tz database (public domain). Holidays: each government's own list
+(linked on the row) and python-holidays (MIT). Sun and moon: astronomy-engine (MIT).
+Name days: Wikipedia contributors (CC BY-SA 4.0) or Wikidata (CC0); show `attribution` and `source`. API terms:
+https://undersigned.provenby.dev/clockcite/terms/. Privacy: https://undersigned.provenby.dev/clockcite/api/privacy.
