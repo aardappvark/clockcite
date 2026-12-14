@@ -114,12 +114,18 @@ Each line is a request and the answer it should give. I ran all twelve on 14 Dec
 | 4 | `GET BASE/v1/time/now?timezones=Victoria` | A warning listing the Victorias: Australia/Melbourne, America/Vancouver, Indian/Mahe, Europe/Malta and more |
 | 5 | `GET BASE/v1/holidays?country=GB&year=2026` | "6 public holidays kept in every region, and 8 more kept in some regions only"; `days_off` is 6 and each of the six has `source_url` on gov.uk; Saturday 26 December is shown tied to its Monday in lieu |
 | 6 | `GET BASE/v1/holidays?country=US&year=2027` | 15 rows, 15 different dates, "12 public holidays kept in every region" |
-| 7 | `GET BASE/v1/holidays?country=SE&year=2026` | 11 rows |
+| 7 | `POST BASE/v1/meetings/check` with the JSON body shown under this table | London is flagged `public_holiday` (Boxing Day, 28 December). Victoria's local start is 03:00 at UTC-07:00, flagged `outside_working_hours` |
 | 8 | `GET BASE/v1/workdays/add?country=GB&date=2026-12-23&days=3` | `result` is 2026-12-30; Christmas Day and the Boxing Day Monday are listed as skipped |
 | 9 | `GET BASE/v1/workdays/between?country=CA&subdiv=BC&from=2026-12-21&to=2027-01-04` | `working_days` is 8; both holidays link to gov.bc.ca |
 | 10 | `GET BASE/v1/units/convert?value=5%20lb%20in%20kg` | "5 lb = 2.26796185 kg" |
 | 11 | `GET BASE/v1/units/convert?value=1,000%20m&to=km&country=DE` | "1 m = 0.001 km", with `did_you_mean` offering "1000 m = 1 km" |
 | 12 | Connect an assistant to `BASE/mcp` and list its tools | 14 tools, `time_from_text` and `convert_units` among them |
+
+Body for check 7, a 10:00 am London meeting on Monday 28 December 2026 with one person in London and one in Victoria, British Columbia:
+
+```
+{"events":[{"title":"Review","start":"2026-12-28T10:00","end":"2026-12-28T10:30","timezone":"Europe/London"}],"attendees":[{"name":"London","timezone":"Europe/London","country":"GB"},{"name":"Victoria","timezone":"America/Vancouver","country":"CA","region":"BC"}]}
+```
 
 To connect an assistant, add `https://undersigned.provenby.dev/clockcite/api/mcp` as a custom connector (Claude, Cursor and VS Code accept an address like this). Then ask it: "What time is 2 pm Pacific Time (Canada) on 7 December 2026 in Melbourne?"
 
